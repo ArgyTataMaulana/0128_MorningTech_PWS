@@ -1415,6 +1415,15 @@
   // =========================================================================
   // Groq Chatbot Sessions & Messaging
   // =========================================================================
+  function autoResizeChatInput() {
+    const el = document.getElementById("chatInput");
+    if (!el) return;
+    el.style.height = "auto";
+    const nextHeight = Math.min(el.scrollHeight, 120);
+    el.style.height = `${Math.max(36, nextHeight)}px`;
+    el.style.overflowY = el.scrollHeight > 120 ? "auto" : "hidden";
+  }
+
   function setChatArticleContext(articleId, title) {
     state.chatFocusArticle = { id: articleId, title };
     document.getElementById("chatContextText").textContent = `Fokus: ${title.slice(0, 56)}`;
@@ -1423,6 +1432,7 @@
     if (!input.value.trim()) {
       input.value = `Jelaskan inti dan dampak dari berita "${title}" secara singkat.`;
     }
+    autoResizeChatInput();
     input.focus();
   }
 
@@ -1590,6 +1600,7 @@
       state.chatMessages.push({ sender: "user", content: trimmed });
       renderChatMessages();
       input.value = "";
+      autoResizeChatInput();
 
       const res = await apiFetch(`/chats/${sessionId}/messages`, {
         method: "POST",
@@ -1809,6 +1820,8 @@
       e.preventDefault();
       sendChatPrompt(document.getElementById("chatInput").value);
     });
+
+    document.getElementById("chatInput").addEventListener("input", autoResizeChatInput);
 
     document.getElementById("chatInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
