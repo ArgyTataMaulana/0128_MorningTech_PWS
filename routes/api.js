@@ -1,0 +1,73 @@
+const express = require("express");
+const router = express.Router();
+
+const authController = require("../controller/authController");
+const dashboardController = require("../controller/dashboardController");
+const articleController = require("../controller/articleController");
+const sourceController = require("../controller/sourceController");
+const collectionController = require("../controller/collectionController");
+const bookmarkController = require("../controller/bookmarkController");
+const analysisController = require("../controller/analysisController");
+const chatController = require("../controller/chatController");
+
+const {
+  authMiddleware,
+  optionalAuthMiddleware
+} = require("../middleware/authMiddleware");
+const requireRole = require("../middleware/roleMiddleware");
+
+const protectUser = [authMiddleware, requireRole("user")];
+
+// Auth
+router.post("/auth/register", authController.register);
+router.post("/auth/login", authController.login);
+router.post("/auth/refresh", authController.refresh);
+router.post("/auth/logout", ...protectUser, authController.logout);
+router.get("/auth/me", ...protectUser, authController.me);
+
+// Dashboard
+router.get("/dashboard/summary", ...protectUser, dashboardController.getSummary);
+
+// Articles & Auto-Sync
+router.get("/articles", optionalAuthMiddleware, articleController.getAll);
+router.post("/articles/sync", ...protectUser, articleController.sync);
+router.get("/articles/:id", optionalAuthMiddleware, articleController.getById);
+router.get("/cron/sync", articleController.cronSync);
+
+// CRUDS 1: Sources
+router.post("/sources", ...protectUser, sourceController.create);
+router.get("/sources", ...protectUser, sourceController.getAll);
+router.get("/sources/:id", ...protectUser, sourceController.getById);
+router.put("/sources/:id", ...protectUser, sourceController.update);
+router.delete("/sources/:id", ...protectUser, sourceController.remove);
+
+// CRUDS 2: Collections
+router.post("/collections", ...protectUser, collectionController.create);
+router.get("/collections", ...protectUser, collectionController.getAll);
+router.get("/collections/:id", ...protectUser, collectionController.getById);
+router.put("/collections/:id", ...protectUser, collectionController.update);
+router.delete("/collections/:id", ...protectUser, collectionController.remove);
+
+// CRUDS 3: Bookmarks
+router.post("/bookmarks", ...protectUser, bookmarkController.create);
+router.get("/bookmarks", ...protectUser, bookmarkController.getAll);
+router.get("/bookmarks/:id", ...protectUser, bookmarkController.getById);
+router.put("/bookmarks/:id", ...protectUser, bookmarkController.update);
+router.delete("/bookmarks/:id", ...protectUser, bookmarkController.remove);
+
+// CRUDS 4: Analyses (Groq AI)
+router.post("/analyses", ...protectUser, analysisController.create);
+router.get("/analyses", ...protectUser, analysisController.getAll);
+router.get("/analyses/:id", ...protectUser, analysisController.getById);
+router.put("/analyses/:id", ...protectUser, analysisController.update);
+router.delete("/analyses/:id", ...protectUser, analysisController.remove);
+
+// CRUDS 5: Chat Sessions & Groq Chatbot
+router.post("/chats", ...protectUser, chatController.createSession);
+router.get("/chats", ...protectUser, chatController.getAllSessions);
+router.get("/chats/:id", ...protectUser, chatController.getSessionById);
+router.put("/chats/:id", ...protectUser, chatController.updateSession);
+router.delete("/chats/:id", ...protectUser, chatController.deleteSession);
+router.post("/chats/:id/messages", ...protectUser, chatController.sendMessage);
+
+module.exports = router;

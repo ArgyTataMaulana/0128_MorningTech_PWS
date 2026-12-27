@@ -1,0 +1,844 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MorningTech REST API (0128_MorningTech_PWS)",
+    "version": "1.0.0",
+    "description": "Backend REST API untuk aggregator berita IT otomatis (Dev.to, Hacker News, RSS), analisis artikel berbasis Groq AI, dashboard ringkasan pagi, serta Groq Chatbot interaktif."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Relative API base URL (lokal & Vercel)"
+    }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Registrasi, login JWT Access & Refresh Token, logout, dan profil" },
+    { "name": "Dashboard", "description": "Ringkasan metrik pagi nyata dari database PostgreSQL" },
+    { "name": "Articles", "description": "Feed berita IT terbaru, pencarian, Smart Auto-Sync, dan Cron harian" },
+    { "name": "Sources", "description": "CRUDS sumber berita IT & RSS feed kustom" },
+    { "name": "Collections", "description": "CRUDS folder koleksi bacaan" },
+    { "name": "Bookmarks", "description": "CRUDS daftar bacaan tersimpan" },
+    { "name": "Analyses", "description": "CRUDS hasil analisis artikel oleh Groq AI" },
+    { "name": "Chats", "description": "CRUDS sesi obrolan dan pengiriman pesan ke Groq Chatbot" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string", "example": "Pesan kesalahan." },
+          "details": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Argy" },
+          "email": { "type": "string", "format": "email", "example": "argy@example.com" },
+          "role": { "type": "string", "example": "user" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Argy" },
+          "email": { "type": "string", "format": "email", "example": "argy@example.com" },
+          "password": { "type": "string", "minLength": 6, "example": "rahasia123" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "argy@example.com" },
+          "password": { "type": "string", "example": "rahasia123" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refreshToken"],
+        "properties": {
+          "refreshToken": { "type": "string" }
+        }
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": { "type": "string" }
+        }
+      },
+      "AuthTokensResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "user": { "$ref": "#/components/schemas/User" },
+              "accessToken": { "type": "string" },
+              "refreshToken": { "type": "string" }
+            }
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer", "nullable": true },
+          "name": { "type": "string", "example": "Go Blog RSS" },
+          "url": { "type": "string", "format": "uri", "example": "https://go.dev/blog/feed.atom" },
+          "type": { "type": "string", "enum": ["devto", "hackernews", "rss", "custom"] },
+          "is_active": { "type": "boolean" },
+          "last_synced_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "SourceInput": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {
+          "name": { "type": "string", "example": "Go Official Blog" },
+          "url": { "type": "string", "format": "uri", "example": "https://go.dev/blog/feed.atom" },
+          "type": { "type": "string", "enum": ["devto", "hackernews", "rss", "custom"], "default": "rss" },
+          "is_active": { "type": "boolean", "default": true }
+        }
+      },
+      "Article": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "source_id": { "type": "integer" },
+          "title": { "type": "string" },
+          "summary": { "type": "string", "nullable": true },
+          "url": { "type": "string", "format": "uri" },
+          "author": { "type": "string", "nullable": true },
+          "image_url": { "type": "string", "nullable": true },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "published_at": { "type": "string", "format": "date-time" },
+          "source": { "$ref": "#/components/schemas/Source" }
+        }
+      },
+      "Collection": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "name": { "type": "string", "example": "Belajar Backend" },
+          "description": { "type": "string", "nullable": true },
+          "bookmark_count": { "type": "integer" }
+        }
+      },
+      "CollectionInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "example": "Info AI Pagi" },
+          "description": { "type": "string", "example": "Artikel pilihan seputar LLM dan infrastruktur AI." }
+        }
+      },
+      "Bookmark": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "article_id": { "type": "integer" },
+          "collection_id": { "type": "integer", "nullable": true },
+          "note": { "type": "string", "nullable": true },
+          "is_read": { "type": "boolean" },
+          "article": { "$ref": "#/components/schemas/Article" },
+          "collection": { "$ref": "#/components/schemas/Collection" }
+        }
+      },
+      "BookmarkCreateInput": {
+        "type": "object",
+        "required": ["article_id"],
+        "properties": {
+          "article_id": { "type": "integer", "example": 1 },
+          "collection_id": { "type": "integer", "nullable": true, "example": 1 },
+          "note": { "type": "string", "example": "Baca lagi setelah kuliah" }
+        }
+      },
+      "BookmarkUpdateInput": {
+        "type": "object",
+        "properties": {
+          "collection_id": { "type": "integer", "nullable": true },
+          "note": { "type": "string" },
+          "is_read": { "type": "boolean" }
+        }
+      },
+      "Analysis": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "article_id": { "type": "integer" },
+          "summary_id": { "type": "string" },
+          "sentiment": { "type": "string", "enum": ["positive", "neutral", "negative"] },
+          "impact_level": { "type": "string", "enum": ["low", "medium", "high"] },
+          "key_points": { "type": "array", "items": { "type": "string" } },
+          "user_note": { "type": "string", "nullable": true },
+          "model_used": { "type": "string" },
+          "article": { "$ref": "#/components/schemas/Article" }
+        }
+      },
+      "AnalysisCreateInput": {
+        "type": "object",
+        "required": ["article_id"],
+        "properties": {
+          "article_id": { "type": "integer", "example": 1 },
+          "user_note": { "type": "string", "example": "Relevan untuk riset backend" }
+        }
+      },
+      "AnalysisUpdateInput": {
+        "type": "object",
+        "properties": {
+          "user_note": { "type": "string", "example": "Catatan tambahan pribadi" },
+          "reanalyze": { "type": "boolean", "default": false }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "session_id": { "type": "integer" },
+          "sender": { "type": "string", "enum": ["user", "assistant"] },
+          "content": { "type": "string" },
+          "referenced_article_ids": { "type": "array", "items": { "type": "integer" } },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ChatSession": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "title": { "type": "string", "example": "Briefing Pagi" },
+          "message_count": { "type": "integer" },
+          "last_message_preview": { "type": "string", "nullable": true },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/ChatMessage" } }
+        }
+      },
+      "ChatSessionInput": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "example": "Briefing Pagi Senin" }
+        }
+      },
+      "ChatMessageInput": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "example": "Rangkum 3 berita IT paling menarik pagi ini." },
+          "article_id": { "type": "integer", "nullable": true, "example": 1 }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "properties": {
+          "articlesToday": { "type": "integer" },
+          "totalArticles": { "type": "integer" },
+          "totalSources": { "type": "integer" },
+          "totalAnalyses": { "type": "integer" },
+          "unreadBookmarks": { "type": "integer" },
+          "totalBookmarks": { "type": "integer" },
+          "totalCollections": { "type": "integer" },
+          "totalChatSessions": { "type": "integer" },
+          "lastSyncedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "sentimentBreakdown": {
+            "type": "object",
+            "properties": {
+              "positive": { "type": "integer" },
+              "neutral": { "type": "integer" },
+              "negative": { "type": "integer" }
+            }
+          },
+          "impactBreakdown": {
+            "type": "object",
+            "properties": {
+              "high": { "type": "integer" },
+              "medium": { "type": "integer" },
+              "low": { "type": "integer" }
+            }
+          },
+          "sourceBreakdown": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": { "type": "integer" },
+                "name": { "type": "string" },
+                "articleCount": { "type": "integer" }
+              }
+            }
+          },
+          "highImpactHighlights": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Analysis" }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi pengguna baru (role default: user)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil" },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Email sudah terdaftar" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login dan dapatkan JWT Access Token + Refresh Token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthTokensResponse" } } } },
+          "400": { "description": "Validasi gagal" },
+          "401": { "description": "Kredensial salah" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Rotasi Refresh Token untuk mendapatkan Access Token baru",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Token diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthTokensResponse" } } } },
+          "400": { "description": "Refresh token wajib diisi" },
+          "401": { "description": "Refresh token tidak valid atau dicabut" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout dan cabut Refresh Token aktif",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LogoutRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Logout berhasil" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Ambil profil pengguna yang sedang login",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Profil pengguna" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/dashboard/summary": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Ambil ringkasan pagi & statistik nyata dari PostgreSQL",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Ringkasan dashboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/DashboardSummary" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/articles": {
+      "get": {
+        "tags": ["Articles"],
+        "summary": "Daftar berita IT terbaru dengan Search, Filter, Pagination & Smart Auto-Sync",
+        "security": [],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Kata kunci judul/ringkasan/penulis" },
+          { "name": "source_id", "in": "query", "schema": { "type": "integer" }, "description": "Filter ID sumber" },
+          { "name": "tag", "in": "query", "schema": { "type": "string" }, "description": "Filter topik/tag" },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 12 } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar artikel berhasil diambil" }
+        }
+      }
+    },
+    "/articles/sync": {
+      "post": {
+        "tags": ["Articles"],
+        "summary": "Picu sinkronisasi berita IT terbaru secara manual dari Dev.to, Hacker News & RSS aktif",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Sinkronisasi selesai" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/articles/{id}": {
+      "get": {
+        "tags": ["Articles"],
+        "summary": "Detail 1 artikel IT beserta sumber dan riwayat analisis",
+        "security": [],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail artikel" },
+          "400": { "description": "ID tidak valid" },
+          "404": { "description": "Artikel tidak ditemukan" }
+        }
+      }
+    },
+    "/cron/sync": {
+      "get": {
+        "tags": ["Articles"],
+        "summary": "Endpoint Vercel Cron harian (05:00 WIB) untuk menarik berita IT terbaru",
+        "security": [],
+        "responses": {
+          "200": { "description": "Cron sync selesai" },
+          "401": { "description": "Cron secret tidak valid" }
+        }
+      }
+    },
+    "/sources": {
+      "post": {
+        "tags": ["Sources"],
+        "summary": "Tambah sumber berita / RSS feed kustom (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SourceInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Sumber berhasil dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "URL sumber sudah terdaftar" }
+        }
+      },
+      "get": {
+        "tags": ["Sources"],
+        "summary": "Daftar dan pencarian sumber berita IT (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari nama atau URL sumber" },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["devto", "hackernews", "rss", "custom"] } },
+          { "name": "is_active", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar sumber berhasil diambil" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/sources/{id}": {
+      "get": {
+        "tags": ["Sources"],
+        "summary": "Detail sumber berita beserta artikel terbarunya",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail sumber" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sumber tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Sources"],
+        "summary": "Perbarui sumber berita kustom milik pengguna (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SourceInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Sumber diperbarui" },
+          "403": { "description": "Bukan pemilik sumber" },
+          "404": { "description": "Sumber tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Sources"],
+        "summary": "Hapus sumber berita kustom milik pengguna (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Sumber dihapus" },
+          "403": { "description": "Bukan pemilik sumber" },
+          "404": { "description": "Sumber tidak ditemukan" }
+        }
+      }
+    },
+    "/collections": {
+      "post": {
+        "tags": ["Collections"],
+        "summary": "Buat folder koleksi bacaan baru (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CollectionInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Koleksi dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "get": {
+        "tags": ["Collections"],
+        "summary": "Daftar dan pencarian koleksi bacaan milik pengguna (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari nama atau deskripsi koleksi" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar koleksi" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/collections/{id}": {
+      "get": {
+        "tags": ["Collections"],
+        "summary": "Detail koleksi beserta bookmark di dalamnya",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail koleksi" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Koleksi tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Collections"],
+        "summary": "Ubah nama atau deskripsi koleksi (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CollectionInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Koleksi diperbarui" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Koleksi tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Collections"],
+        "summary": "Hapus koleksi bacaan (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Koleksi dihapus" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Koleksi tidak ditemukan" }
+        }
+      }
+    },
+    "/bookmarks": {
+      "post": {
+        "tags": ["Bookmarks"],
+        "summary": "Simpan artikel ke daftar bookmark (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BookmarkCreateInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Bookmark berhasil disimpan" },
+          "400": { "description": "Validasi gagal" },
+          "404": { "description": "Artikel atau koleksi tidak ditemukan" },
+          "409": { "description": "Artikel sudah di-bookmark" }
+        }
+      },
+      "get": {
+        "tags": ["Bookmarks"],
+        "summary": "Daftar dan pencarian bookmark pengguna (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari judul artikel atau catatan bookmark" },
+          { "name": "is_read", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "collection_id", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar bookmark" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/bookmarks/{id}": {
+      "get": {
+        "tags": ["Bookmarks"],
+        "summary": "Detail 1 bookmark",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail bookmark" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Bookmark tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Bookmarks"],
+        "summary": "Perbarui catatan, koleksi, atau status baca bookmark (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BookmarkUpdateInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Bookmark diperbarui" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Bookmark tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Bookmarks"],
+        "summary": "Hapus bookmark (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Bookmark dihapus" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Bookmark tidak ditemukan" }
+        }
+      }
+    },
+    "/analyses": {
+      "post": {
+        "tags": ["Analyses"],
+        "summary": "Buat analisis artikel IT otomatis menggunakan Groq AI (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalysisCreateInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Analisis berhasil dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "404": { "description": "Artikel tidak ditemukan" },
+          "503": { "description": "GROQ_API_KEY belum dikonfigurasi" }
+        }
+      },
+      "get": {
+        "tags": ["Analyses"],
+        "summary": "Daftar dan pencarian hasil analisis Groq AI (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "sentiment", "in": "query", "schema": { "type": "string", "enum": ["positive", "neutral", "negative"] } },
+          { "name": "impact_level", "in": "query", "schema": { "type": "string", "enum": ["low", "medium", "high"] } },
+          { "name": "article_id", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar analisis" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/analyses/{id}": {
+      "get": {
+        "tags": ["Analyses"],
+        "summary": "Detail 1 hasil analisis",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail analisis" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Analisis tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Analyses"],
+        "summary": "Perbarui catatan pribadi atau jalankan analisis ulang via Groq AI (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnalysisUpdateInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Analisis diperbarui" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Analisis tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Analyses"],
+        "summary": "Hapus hasil analisis (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Analisis dihapus" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Analisis tidak ditemukan" }
+        }
+      }
+    },
+    "/chats": {
+      "post": {
+        "tags": ["Chats"],
+        "summary": "Buat sesi obrolan Groq Chatbot baru (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatSessionInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Sesi chat dibuat" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "get": {
+        "tags": ["Chats"],
+        "summary": "Daftar dan pencarian sesi obrolan pengguna (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari judul sesi atau isi pesan" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar sesi chat" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/chats/{id}": {
+      "get": {
+        "tags": ["Chats"],
+        "summary": "Detail sesi chat beserta seluruh riwayat percakapannya",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail sesi chat" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sesi chat tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Chats"],
+        "summary": "Ganti judul sesi obrolan (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatSessionInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Judul sesi diperbarui" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sesi chat tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Chats"],
+        "summary": "Hapus sesi obrolan beserta pesannya (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Sesi chat dihapus" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sesi chat tidak ditemukan" }
+        }
+      }
+    },
+    "/chats/{id}/messages": {
+      "post": {
+        "tags": ["Chats"],
+        "summary": "Kirim pesan ke Groq Chatbot berbasis konteks berita IT di database",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatMessageInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Jawaban Groq AI berhasil disimpan dan dikembalikan" },
+          "400": { "description": "Pesan kosong" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sesi tidak ditemukan" },
+          "503": { "description": "GROQ_API_KEY belum dikonfigurasi" }
+        }
+      }
+    }
+  }
+}
