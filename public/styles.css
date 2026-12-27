@@ -6,7 +6,7 @@
    ========================================================================== */
 
 :root {
-  --bg-photo: url("/assets/world-map.svg");
+  --bg-photo: url("/assets/world-map.jpg");
   --canvas-bg: #f2f5fb;
   --veil: radial-gradient(circle at 46% 45%, rgba(242, 245, 251, 0.10) 0%, rgba(242, 245, 251, 0.42) 62%, rgba(235, 240, 249, 0.72) 100%);
   --rail-bg: rgba(255, 255, 255, 0.88);
@@ -134,6 +134,7 @@ body {
     rgba(242, 245, 251, 0) 100%
   );
   box-shadow: inset -28px -32px 72px rgba(130, 145, 186, 0.22), 0 36px 90px -24px rgba(100, 116, 165, 0.20);
+  opacity: 0.35;
 }
 
 html[data-theme="dark"] .world-globe-halo {
@@ -153,15 +154,15 @@ html[data-theme="dark"] .world-globe-halo {
   pointer-events: none;
   background-image: var(--bg-photo);
   background-repeat: no-repeat;
-  background-position: 46% 50%;
-  background-size: min(1240px, 92vw) auto;
+  background-position: center;
+  background-size: cover;
   opacity: 0.26;
-  filter: contrast(0.95) drop-shadow(0 8px 16px rgba(37, 42, 74, 0.10));
+  filter: grayscale(0.65) brightness(1.06) contrast(0.94);
 }
 
 html[data-theme="dark"] .photo-backdrop {
   opacity: 0.20;
-  filter: invert(1) hue-rotate(195deg) saturate(1.4) brightness(0.84);
+  filter: grayscale(0.8) invert(1) brightness(0.75);
 }
 
 .world-hubs {
@@ -2496,8 +2497,8 @@ html[data-theme="dark"] .toast {
   }
 
   .photo-backdrop {
-    background-size: 165vw auto;
-    background-position: 62% 38%;
+    background-size: cover;
+    background-position: center;
   }
 
   .world-globe-halo {
