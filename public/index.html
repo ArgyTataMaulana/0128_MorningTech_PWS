@@ -62,6 +62,11 @@
           <circle cx="5" cy="19" r="1.5"></circle>
         </svg>
       </button>
+      <button type="button" class="rail-item" id="railCopilotBtn" title="Buka / Tutup Copilot" aria-label="Buka atau tutup MorningTech Copilot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </button>
       <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="rail-item" title="Swagger API Docs" aria-label="Buka Swagger API Docs">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="16 18 22 12 16 6"></polyline>
@@ -111,11 +116,9 @@
             </svg>
             <span>Sinkronkan</span>
           </button>
-          <button type="button" class="btn-soft tablet-chat-trigger" id="tabletChatToggle">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span>Asisten</span>
+          <button type="button" class="btn-soft copilot-toggle-btn" id="copilotToggleBtn" aria-expanded="true" aria-controls="chatPanel">
+            <span class="copilot-mini-ring" aria-hidden="true"></span>
+            <span>Copilot</span>
           </button>
           <button type="button" class="btn-primary" id="authTriggerBtn">Masuk</button>
         </div>
@@ -182,25 +185,31 @@
     <!-- Scrim for Tablet Drawer -->
     <div class="drawer-scrim hidden" id="drawerScrim" aria-hidden="true"></div>
 
-    <!-- Right Panel: GROQ CHATBOT -->
-    <aside class="chat-panel" id="chatPanel" aria-label="Asisten Groq Berita IT">
+    <!-- Right Panel: POWERPOINT COPILOT-STYLE GROQ SIDE PANE -->
+    <aside class="chat-panel copilot-pane" id="chatPanel" aria-label="MorningTech Copilot Groq">
       <div class="chat-header">
         <div class="chat-header-title">
-          <span class="chat-status-dot" aria-hidden="true"></span>
+          <span class="copilot-emblem" aria-hidden="true"></span>
           <div>
-            <h2 class="chat-title">Asisten Groq</h2>
-            <span class="chat-subtitle">Konteks berita IT hari ini</span>
+            <h2 class="chat-title">Copilot</h2>
+            <span class="chat-subtitle">MorningTech · Groq</span>
           </div>
         </div>
         <div class="chat-header-actions">
-          <button type="button" class="icon-chip" id="newChatBtn" title="Buat sesi obrolan baru" aria-label="Sesi baru">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="icon-chip" id="newChatBtn" title="Obrolan baru" aria-label="Obrolan baru">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
           </button>
-          <button type="button" class="icon-chip drawer-close-btn" id="closeChatDrawerBtn" title="Tutup panel asisten" aria-label="Tutup panel asisten">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="icon-chip" id="toggleHistoryBtn" title="Riwayat obrolan" aria-label="Riwayat obrolan" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="icon-chip copilot-close-btn" id="closeChatDrawerBtn" title="Sembunyikan Copilot" aria-label="Sembunyikan panel Copilot">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -208,30 +217,17 @@
         </div>
       </div>
 
-      <div class="chat-session-controls">
-        <label for="chatSessionSelect" class="sr-only">Pilih sesi obrolan</label>
-        <select id="chatSessionSelect" aria-label="Daftar sesi obrolan">
-          <option value="">Sesi obrolan belum tersedia</option>
-        </select>
-        <button type="button" class="icon-chip" id="renameChatBtn" title="Ubah judul sesi" aria-label="Ubah judul sesi">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-        </button>
-        <button type="button" class="icon-chip danger" id="deleteChatBtn" title="Hapus sesi" aria-label="Hapus sesi">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-            <path d="M10 11v6"></path>
-            <path d="M14 11v6"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div class="chat-search-wrap">
-        <label for="chatSearchInput" class="sr-only">Cari riwayat sesi chat</label>
-        <input type="search" id="chatSearchInput" placeholder="Cari riwayat sesi...">
+      <!-- Collapsible History Drawer (tucked cleanly behind the clock icon) -->
+      <div class="chat-history-drawer hidden" id="chatHistoryDrawer">
+        <div class="history-drawer-head">
+          <span class="topbar-eyebrow" style="margin:0;">RIWAYAT OBROLAN</span>
+          <button type="button" class="btn-text" id="closeHistoryBtn">Selesai</button>
+        </div>
+        <div class="chat-search-wrap">
+          <label for="chatSearchInput" class="sr-only">Cari riwayat sesi chat</label>
+          <input type="search" id="chatSearchInput" placeholder="Cari judul atau isi obrolan...">
+        </div>
+        <div class="chat-history-list" id="chatHistoryList"></div>
       </div>
 
       <div id="chatContextBar" class="chat-context-bar hidden">
@@ -239,40 +235,66 @@
         <button type="button" class="btn-text" id="clearChatContextBtn">Lepas</button>
       </div>
 
-      <div class="chat-messages" id="chatMessages" aria-live="polite">
-        <div class="chat-empty-state" id="chatEmptyState">
-          <p class="chat-empty-heading">Briefing singkat pagi ini</p>
-          <p class="chat-empty-desc">
-            Tanyakan rangkuman berita terbaru, tren teknologi, atau penjelasan istilah teknis dari feed database Anda.
-          </p>
-          <div class="quick-prompts">
-            <button type="button" class="quick-prompt-btn" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
-              Rangkum 3 berita IT paling menarik pagi ini
-            </button>
-            <button type="button" class="quick-prompt-btn" data-prompt="Topik AI atau pengembangan web apa yang paling menonjol dari berita terbaru?">
-              Topik AI dan web dev apa yang menonjol hari ini?
-            </button>
-            <button type="button" class="quick-prompt-btn" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
-              Pilih 2 artikel terbaik untuk dibaca 5 menit
-            </button>
-          </div>
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+      <!-- Prompt Gallery Popover (accessible mid-conversation like PPT Copilot) -->
+      <div class="prompt-popover hidden" id="promptPopover" role="menu">
+        <div class="prompt-popover-head">
+          <span class="topbar-eyebrow" style="margin:0;">PROMPT CEPAT PAGI</span>
+          <button type="button" class="btn-text" id="closePromptPopoverBtn">Tutup</button>
         </div>
+        <button type="button" class="popover-prompt-item" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
+          <strong>Briefing 3 berita utama</strong>
+          <span>Ringkasan cepat berita IT terbaru hari ini</span>
+        </button>
+        <button type="button" class="popover-prompt-item" data-prompt="Topik AI atau pengembangan web apa yang paling menonjol dari berita terbaru?">
+          <strong>Radar tren AI &amp; web dev</strong>
+          <span>Pola teknologi yang paling ramai dibahas</span>
+        </button>
+        <button type="button" class="popover-prompt-item" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
+          <strong>Bacaan prioritas 5 menit</strong>
+          <span>Rekomendasi 2 artikel paling relevan</span>
+        </button>
+        <button type="button" class="popover-prompt-item" data-prompt="Bandingkan peluang positif dan risiko/isu teknis yang muncul dari berita IT terbaru di database.">
+          <strong>Bandingkan peluang &amp; risiko</strong>
+          <span>Sudut pandang seimbang dari feed hari ini</span>
+        </button>
       </div>
 
+      <!-- Copilot 2-Row Elevated Composer -->
       <form class="chat-composer" id="chatComposerForm">
-        <label for="chatInput" class="sr-only">Tulis pertanyaan untuk asisten Groq</label>
+        <label for="chatInput" class="sr-only">Tulis pertanyaan untuk Copilot</label>
         <textarea
           id="chatInput"
           rows="1"
-          placeholder="Tanya ringkasan berita..."
+          placeholder="Tanyakan sesuatu tentang berita IT hari ini..."
           required
         ></textarea>
-        <button type="submit" class="btn-send" id="chatSendBtn" aria-label="Kirim pesan">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="22" y1="2" x2="11" y2="13"></line>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-          </svg>
-        </button>
+        <div class="composer-toolbar">
+          <div class="composer-tools-left">
+            <button type="button" class="composer-pill-btn" id="promptGalleryBtn" title="Lihat daftar prompt cepat">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              <span>Prompt</span>
+            </button>
+            <span class="session-pill-label" id="activeSessionBadge">Obrolan baru</span>
+          </div>
+          <div class="composer-tools-right">
+            <span class="composer-hint">Enter</span>
+            <button type="submit" class="btn-send" id="chatSendBtn" aria-label="Kirim pesan">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </div>
       </form>
     </aside>
   </div>

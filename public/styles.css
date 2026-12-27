@@ -332,17 +332,21 @@ textarea {
 }
 
 /* ==========================================================================
-   App Frame (Main Canvas + Right Floating Groq Panel)
+   App Frame (Main Canvas + Collapsible Copilot Right Side Pane)
    ========================================================================== */
 .app-frame {
   margin-left: var(--rail-w);
   min-height: 100vh;
   padding: 22px 26px 28px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   max-width: 1520px;
+}
+
+body.copilot-open .app-frame {
+  grid-template-columns: minmax(0, 1fr) 392px;
 }
 
 .main-canvas {
@@ -498,9 +502,34 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.tablet-chat-trigger,
-.drawer-close-btn {
-  display: none;
+.copilot-toggle-btn {
+  display: inline-flex;
+}
+
+body.copilot-open .copilot-toggle-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.copilot-mini-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #5b6bff, #38bdf8, #5b6bff);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.2px), #000 calc(100% - 2.6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.2px), #000 calc(100% - 2.6px));
+  flex-shrink: 0;
+}
+
+.copilot-emblem {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #5b6bff, #38bdf8, #5b6bff);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.2px));
+  flex-shrink: 0;
 }
 
 /* Views */
@@ -1221,7 +1250,7 @@ textarea:focus {
 }
 
 /* ==========================================================================
-   Right Panel: Groq Chatbot (Clean Floating Translucent Card)
+   Right Panel: PowerPoint Copilot-Style Collapsible Side Pane
    ========================================================================== */
 .chat-panel {
   position: sticky;
@@ -1233,10 +1262,16 @@ textarea:focus {
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+@media (min-width: 1101px) {
+  body:not(.copilot-open) .chat-panel {
+    display: none;
+  }
 }
 
 .chat-header {
@@ -1254,57 +1289,129 @@ textarea:focus {
   gap: 10px;
 }
 
-.chat-status-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
 .chat-title {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--ink-strong);
   line-height: 1.2;
 }
 
 .chat-subtitle {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
 .chat-header-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
-.chat-session-controls {
+/* Collapsible History Drawer inside Copilot */
+.chat-history-drawer {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--card-soft);
+  border: 1px solid var(--border);
   display: flex;
-  gap: 6px;
-  margin-top: 12px;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
 }
 
-.chat-session-controls select {
-  flex: 1;
-  min-width: 0;
-  min-height: 34px;
-  padding: 4px 10px;
-  font-size: 0.81rem;
-  border-radius: 10px;
-}
-
-.chat-search-wrap {
-  margin-top: 8px;
+.history-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .chat-search-wrap input {
   width: 100%;
   min-height: 34px;
   padding: 5px 11px;
-  font-size: 0.81rem;
+  font-size: 0.8rem;
   border-radius: 10px;
+  background: var(--card-solid);
+}
+
+.chat-history-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 131, 163, 0.35) transparent;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: transparent;
+  transition: background-color 140ms ease;
+}
+
+.history-row:hover,
+.history-row.active {
+  background: var(--card-solid);
+}
+
+.history-row-btn {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.history-row-title {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row-meta {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.history-row-actions {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.history-mini-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.history-mini-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.history-mini-btn.danger:hover {
+  background: var(--coral-soft);
+  color: var(--coral);
 }
 
 .chat-context-bar {
@@ -1322,26 +1429,29 @@ textarea:focus {
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 4px 14px 2px;
+  padding: 16px 4px 14px 2px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   scrollbar-width: thin;
   scrollbar-color: rgba(124, 131, 163, 0.35) transparent;
 }
 
 .chat-messages::-webkit-scrollbar,
-.chat-composer textarea::-webkit-scrollbar {
+.chat-composer textarea::-webkit-scrollbar,
+.chat-history-list::-webkit-scrollbar {
   width: 5px;
 }
 
 .chat-messages::-webkit-scrollbar-track,
-.chat-composer textarea::-webkit-scrollbar-track {
+.chat-composer textarea::-webkit-scrollbar-track,
+.chat-history-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .chat-messages::-webkit-scrollbar-thumb,
-.chat-composer textarea::-webkit-scrollbar-thumb {
+.chat-composer textarea::-webkit-scrollbar-thumb,
+.chat-history-list::-webkit-scrollbar-thumb {
   background: rgba(124, 131, 163, 0.35);
   border-radius: 999px;
 }
@@ -1351,112 +1461,338 @@ textarea:focus {
   display: none;
 }
 
-.chat-empty-state {
-  margin: auto 0;
+/* Copilot Greeting & Prompt Cards */
+.copilot-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding: 6px 2px;
 }
 
-.chat-empty-heading {
-  margin: 0 0 5px;
+.copilot-greeting-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.copilot-greeting-title {
+  margin: 0;
+  font-size: 1.15rem;
   font-weight: 700;
-  font-size: 0.94rem;
+  letter-spacing: -0.02em;
   color: var(--ink-strong);
 }
 
-.chat-empty-desc {
-  margin: 0 0 14px;
+.copilot-greeting-sub {
+  margin: 0;
   font-size: 0.82rem;
   color: var(--ink-muted);
 }
 
-.quick-prompts {
+.copilot-prompt-grid {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.quick-prompt-btn {
+.copilot-prompt-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
   text-align: left;
+  padding: 11px 12px;
+  border-radius: 14px;
   background: var(--card-soft);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 13px;
-  font-size: 0.81rem;
-  line-height: 1.4;
-  color: var(--ink);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
-.quick-prompt-btn:hover {
+.copilot-prompt-card:hover {
   background: var(--card-solid);
   border-color: var(--accent);
+  transform: translateY(-1px);
 }
 
-.msg-bubble {
-  padding: 11px 14px;
-  border-radius: 14px;
-  font-size: 0.86rem;
-  line-height: 1.5;
-  max-width: 92%;
-  word-wrap: break-word;
+.prompt-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.prompt-card-text strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-strong);
+  margin-bottom: 2px;
+}
+
+.prompt-card-text span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+/* Copilot Message Bubbles & Open Assistant Cards */
+.msg-user-wrap {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .msg-bubble.user {
-  align-self: flex-end;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  max-width: 88%;
+  word-wrap: break-word;
   background: var(--accent);
   color: #ffffff;
-  border-bottom-right-radius: 4px;
 }
 
-.msg-bubble.assistant {
-  align-self: flex-start;
+.msg-copilot {
   background: var(--card-soft);
-  color: var(--ink);
-  border-bottom-left-radius: 4px;
-}
-
-.msg-sender {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  opacity: 0.72;
-  margin-bottom: 3px;
-  text-transform: uppercase;
-}
-
-.msg-refs {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 16px 4px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.76rem;
+  gap: 9px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ink);
 }
 
-.msg-refs a {
+.msg-copilot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.msg-copilot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.msg-copy-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.msg-copy-btn:hover {
+  background: var(--accent-soft);
   color: var(--accent);
+}
+
+.msg-copilot-body {
+  word-wrap: break-word;
+}
+
+.msg-copilot-body ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.msg-copilot-body li {
+  margin-bottom: 4px;
+}
+
+.msg-copilot-body code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--card-solid);
+}
+
+/* Numbered Copilot Citations */
+.citation-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.citation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  font-size: 0.73rem;
+  color: var(--ink);
   text-decoration: none;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.citation-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.citation-num {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.citation-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+/* Follow-up Suggestion Chips */
+.followup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.followup-chip {
+  border: 1px solid var(--border);
+  background: var(--card-solid);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 6px 11px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.followup-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Copilot Thinking Indicator (MOTION 1: subtle calm pulse) */
+.copilot-thinking {
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--card-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.thinking-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
   font-weight: 500;
 }
 
-.msg-refs a:hover {
-  text-decoration: underline;
+.thinking-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  animation: copilotPulse 1.4s ease-in-out infinite;
 }
 
+.thinking-bar.short {
+  width: 68%;
+}
+
+@keyframes copilotPulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.95; }
+}
+
+/* Prompt Gallery Popover */
+.prompt-popover {
+  margin-bottom: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prompt-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 6px;
+}
+
+.popover-prompt-item {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.popover-prompt-item:hover {
+  background: var(--accent-soft);
+}
+
+.popover-prompt-item strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-strong);
+}
+
+.popover-prompt-item span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+/* Copilot 2-Row Elevated Composer */
 .chat-composer {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 8px 8px 8px 14px;
-  background: var(--card-soft);
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 9px;
+  background: var(--card-solid);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.chat-composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .chat-composer textarea {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   border: 0;
   background: transparent;
@@ -1464,8 +1800,8 @@ textarea:focus {
   min-height: 36px;
   max-height: 120px;
   line-height: 1.45;
-  padding: 6px 4px;
-  font-size: 0.87rem;
+  padding: 4px 2px;
+  font-size: 0.86rem;
   overflow-y: hidden;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -1477,10 +1813,61 @@ textarea:focus {
   outline: none;
 }
 
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.composer-tools-left,
+.composer-tools-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.composer-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: var(--card-soft);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.composer-pill-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.session-pill-label {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.composer-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
 .btn-send {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: 0;
   background: var(--accent);
   color: #ffffff;
@@ -1663,17 +2050,10 @@ html[data-theme="dark"] .toast {
    Keeps slim left icon rail + centered canvas + Slide-Over Groq Drawer
    ========================================================================== */
 @media (max-width: 1100px) {
-  .app-frame {
+  .app-frame,
+  body.copilot-open .app-frame {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px 22px 28px;
-  }
-
-  .tablet-chat-trigger {
-    display: inline-flex;
-  }
-
-  .drawer-close-btn {
-    display: grid;
   }
 
   .drawer-scrim {
@@ -1744,7 +2124,9 @@ html[data-theme="dark"] .toast {
     margin-bottom: 16px;
   }
 
-  .tablet-chat-trigger,
+  .copilot-toggle-btn,
+  .copilot-close-btn,
+  .composer-hint,
   .sync-pill {
     display: none;
   }

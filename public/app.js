@@ -6,7 +6,8 @@
     refreshToken: "mt_refresh_token",
     user: "mt_user",
     theme: "mt_theme",
-    photo: "mt_photo"
+    photo: "mt_photo",
+    copilotOpen: "mt_copilot_open"
   };
 
   const state = {
@@ -28,7 +29,8 @@
     activeChatId: null,
     chatMessages: [],
     chatFocusArticle: null,
-    chatSearchQuery: ""
+    chatSearchQuery: "",
+    chatThinking: false
   };
 
   function loadJson(key) {
@@ -165,6 +167,37 @@
       month: "long"
     }).format(new Date());
     document.getElementById("greetingDateTag").textContent = `MORNINGTECH · ${todayLabel.toUpperCase()}`;
+
+    const savedCopilot = localStorage.getItem(STORAGE_KEYS.copilotOpen);
+    const shouldOpen = savedCopilot === null ? true : savedCopilot === "true";
+    setDesktopCopilotOpen(shouldOpen);
+  }
+
+  function setDesktopCopilotOpen(isOpen) {
+    document.body.classList.toggle("copilot-open", isOpen);
+    localStorage.setItem(STORAGE_KEYS.copilotOpen, String(isOpen));
+    const btn = document.getElementById("copilotToggleBtn");
+    const railBtn = document.getElementById("railCopilotBtn");
+    if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+    if (railBtn) railBtn.classList.toggle("active", isOpen);
+  }
+
+  function toggleCopilotPane() {
+    if (window.innerWidth < 700) {
+      switchView("chat");
+      return;
+    }
+    if (window.innerWidth <= 1100) {
+      const panel = document.getElementById("chatPanel");
+      if (panel.classList.contains("drawer-open")) {
+        closeChatDrawer();
+      } else {
+        openChatDrawer();
+      }
+      return;
+    }
+    const isCurrentlyOpen = document.body.classList.contains("copilot-open");
+    setDesktopCopilotOpen(!isCurrentlyOpen);
   }
 
   function applyTheme(theme) {
@@ -205,7 +238,10 @@
 
   function switchView(viewName) {
     document.body.classList.remove("mobile-chat-active");
-    closeChatDrawer();
+    if (window.innerWidth <= 1100) {
+      document.getElementById("chatPanel").classList.remove("drawer-open");
+      document.getElementById("drawerScrim").classList.add("hidden");
+    }
 
     if (viewName === "chat") {
       document.body.classList.add("mobile-chat-active");
@@ -244,6 +280,10 @@
       switchView("chat");
       return;
     }
+    if (window.innerWidth > 1100) {
+      setDesktopCopilotOpen(true);
+      return;
+    }
     document.getElementById("chatPanel").classList.add("drawer-open");
     document.getElementById("drawerScrim").classList.remove("hidden");
   }
@@ -251,6 +291,9 @@
   function closeChatDrawer() {
     document.getElementById("chatPanel").classList.remove("drawer-open");
     document.getElementById("drawerScrim").classList.add("hidden");
+    if (window.innerWidth > 1100) {
+      setDesktopCopilotOpen(false);
+    }
   }
 
   function openModal(id) {
@@ -1413,8 +1456,14 @@
   }
 
   // =========================================================================
-  // Groq Chatbot Sessions & Messaging
+  // PowerPoint Copilot-Style Groq Chatbot Sessions & Messaging
   // =========================================================================
+  const COPILOT_FOLLOWUPS = [
+    "Jelaskan lebih rinci",
+    "Apa dampaknya untuk developer?",
+    "Ada berita terkait lainnya?"
+  ];
+
   function autoResizeChatInput() {
     const el = document.getElementById("chatInput");
     if (!el) return;
@@ -1441,6 +1490,23 @@
     document.getElementById("chatContextBar").classList.add("hidden");
   }
 
+  function toggleHistoryDrawer(forceState) {
+    const drawer = document.getElementById("chatHistoryDrawer");
+    const btn = document.getElementById("toggleHistoryBtn");
+    const nextOpen = typeof forceState === "boolean" ? forceState : drawer.classList.contains("hidden");
+    drawer.classList.toggle("hidden", !nextOpen);
+    btn.setAttribute("aria-expanded", String(nextOpen));
+    if (nextOpen && state.user) {
+      loadChatSessions(state.chatSearchQuery);
+    }
+  }
+
+  function togglePromptPopover(forceState) {
+    const pop = document.getElementById("promptPopover");
+    const nextOpen = typeof forceState === "boolean" ? forceState : pop.classList.contains("hidden");
+    pop.classList.toggle("hidden", !nextOpen);
+  }
+
   async function loadChatSessions(query = "") {
     if (!state.user) {
       state.chatSessions = [];
@@ -1459,14 +1525,14 @@
       if (state.activeChatId && !state.chatSessions.some((s) => s.id === state.activeChatId)) {
         state.activeChatId = null;
       }
-      if (!state.activeChatId && state.chatSessions.length > 0) {
+      if (!state.activeChatId && state.chatSessions.length > 0 && !query) {
         state.activeChatId = state.chatSessions[0].id;
       }
 
       renderChatSessionSelect();
-      if (state.activeChatId) {
+      if (state.activeChatId && !query) {
         await loadChatSessionDetail(state.activeChatId);
-      } else {
+      } else if (!state.activeChatId) {
         state.chatMessages = [];
         renderChatMessages();
       }
@@ -1476,19 +1542,50 @@
   }
 
   function renderChatSessionSelect() {
-    const sel = document.getElementById("chatSessionSelect");
+    const listEl = document.getElementById("chatHistoryList");
+    const badgeEl = document.getElementById("activeSessionBadge");
+
+    const active = state.chatSessions.find((s) => s.id === state.activeChatId);
+    if (badgeEl) {
+      badgeEl.textContent = active ? active.title : state.user ? "Obrolan baru" : "Masuk dulu";
+    }
+
+    if (!listEl) return;
+
     if (!state.user) {
-      sel.innerHTML = `<option value="">Masuk untuk mulai obrolan</option>`;
+      listEl.innerHTML = `<p class="mono-meta" style="margin:4px 6px;">Masuk terlebih dahulu untuk menyimpan riwayat obrolan.</p>`;
       return;
     }
+
     if (state.chatSessions.length === 0) {
-      sel.innerHTML = `<option value="">Sesi otomatis dibuat saat kirim</option>`;
+      listEl.innerHTML = `<p class="mono-meta" style="margin:4px 6px;">Belum ada sesi obrolan tersimpan.</p>`;
       return;
     }
-    sel.innerHTML = state.chatSessions
+
+    listEl.innerHTML = state.chatSessions
       .map(
-        (s) =>
-          `<option value="${s.id}" ${s.id === state.activeChatId ? "selected" : ""}>${escapeHtml(s.title)} (${s.message_count || 0})</option>`
+        (s) => `
+        <div class="history-row ${s.id === state.activeChatId ? "active" : ""}">
+          <button type="button" class="history-row-btn" data-select-session="${s.id}">
+            <span class="history-row-title">${escapeHtml(s.title)}</span>
+            <span class="history-row-meta">${s.message_count || 0} pesan</span>
+          </button>
+          <div class="history-row-actions">
+            <button type="button" class="history-mini-btn" data-rename-session="${s.id}" title="Ganti judul" aria-label="Ganti judul sesi">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+            <button type="button" class="history-mini-btn danger" data-delete-session="${s.id}" title="Hapus sesi" aria-label="Hapus sesi">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `
       )
       .join("");
   }
@@ -1506,27 +1603,98 @@
   }
 
   function formatChatText(raw) {
-    return escapeHtml(raw)
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\n/g, "<br>");
+    const lines = String(raw || "").split("\n");
+    let html = "";
+    let inList = false;
+
+    const formatInline = (text) =>
+      escapeHtml(text)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+      if (bulletMatch) {
+        if (!inList) {
+          html += "<ul>";
+          inList = true;
+        }
+        html += `<li>${formatInline(bulletMatch[1])}</li>`;
+      } else {
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        if (trimmed) {
+          html += `<div>${formatInline(trimmed)}</div>`;
+        } else {
+          html += `<div style="height:6px;"></div>`;
+        }
+      }
+    }
+    if (inList) html += "</ul>";
+    return html;
   }
 
   function buildEmptyChatMarkup() {
+    const greetingName = state.user ? `Halo, ${escapeHtml(state.user.nama)}` : "Selamat pagi";
     return `
-      <div class="chat-empty-state" id="chatEmptyState">
-        <p class="chat-empty-heading">Briefing singkat pagi ini</p>
-        <p class="chat-empty-desc">
-          Tanyakan rangkuman berita terbaru, tren teknologi, atau penjelasan istilah teknis dari feed database Anda.
-        </p>
-        <div class="quick-prompts">
-          <button type="button" class="quick-prompt-btn" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
-            Rangkum 3 berita IT paling menarik pagi ini
+      <div class="copilot-welcome" id="chatEmptyState">
+        <div class="copilot-greeting-head">
+          <span class="copilot-emblem" aria-hidden="true"></span>
+          <h3 class="copilot-greeting-title">${greetingName}</h3>
+          <p class="copilot-greeting-sub">
+            Tanyakan ringkasan berita IT hari ini, penjelasan istilah teknis, atau pilih aksi cepat di bawah.
+          </p>
+        </div>
+        <div class="copilot-prompt-grid">
+          <button type="button" class="copilot-prompt-card" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
+            <span class="prompt-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+            </span>
+            <span class="prompt-card-text">
+              <strong>Briefing 3 berita utama</strong>
+              <span>Rangkum berita IT paling menarik pagi ini</span>
+            </span>
           </button>
-          <button type="button" class="quick-prompt-btn" data-prompt="Topik AI atau pengembangan web apa yang paling menonjol dari berita terbaru?">
-            Topik AI dan web dev apa yang menonjol hari ini?
+
+          <button type="button" class="copilot-prompt-card" data-prompt="Topik AI atau pengembangan web apa yang paling menonjol dari berita terbaru?">
+            <span class="prompt-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </span>
+            <span class="prompt-card-text">
+              <strong>Radar tren AI &amp; Web Dev</strong>
+              <span>Topik teknologi paling menonjol di feed</span>
+            </span>
           </button>
-          <button type="button" class="quick-prompt-btn" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
-            Pilih 2 artikel terbaik untuk dibaca 5 menit
+
+          <button type="button" class="copilot-prompt-card" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
+            <span class="prompt-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline>
+              </svg>
+            </span>
+            <span class="prompt-card-text">
+              <strong>Pilihan bacaan 5 menit</strong>
+              <span>2 artikel prioritas sebelum beraktivitas</span>
+            </span>
+          </button>
+
+          <button type="button" class="copilot-prompt-card" data-prompt="Bandingkan peluang positif dan isu risiko teknis dari berita IT terbaru hari ini.">
+            <span class="prompt-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18"></path><path d="M5 9l7-6 7 6"></path><path d="M5 15l7 6 7-6"></path>
+              </svg>
+            </span>
+            <span class="prompt-card-text">
+              <strong>Bandingkan peluang &amp; risiko</strong>
+              <span>Sudut pandang seimbang dari berita terbaru</span>
+            </span>
           </button>
         </div>
       </div>
@@ -1535,34 +1703,79 @@
 
   function renderChatMessages() {
     const container = document.getElementById("chatMessages");
-    if (!state.chatMessages || state.chatMessages.length === 0) {
+    if ((!state.chatMessages || state.chatMessages.length === 0) && !state.chatThinking) {
       container.innerHTML = buildEmptyChatMarkup();
       bindQuickPrompts();
       return;
     }
 
-    container.innerHTML = state.chatMessages
-      .map((msg) => {
+    const lastAssistantIdx = state.chatMessages.reduce(
+      (last, msg, idx) => (msg.sender === "assistant" ? idx : last),
+      -1
+    );
+
+    let html = state.chatMessages
+      .map((msg, idx) => {
+        if (msg.sender === "user") {
+          return `
+            <div class="msg-user-wrap">
+              <div class="msg-bubble user">${formatChatText(msg.content)}</div>
+            </div>
+          `;
+        }
+
         const refs =
           Array.isArray(msg.referencedArticles) && msg.referencedArticles.length > 0
-            ? `<div class="msg-refs"><span class="mono-meta">RUJUKAN FEED</span>${msg.referencedArticles
+            ? `<div class="citation-list">${msg.referencedArticles
                 .map(
-                  (r) =>
-                    `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>`
+                  (r, rIdx) => `
+                  <a class="citation-chip" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(r.title)}">
+                    <span class="citation-num">[${rIdx + 1}]</span>
+                    <span class="citation-title">${escapeHtml(r.title)}</span>
+                  </a>
+                `
                 )
                 .join("")}</div>`
             : "";
 
+        const followups =
+          idx === lastAssistantIdx && !state.chatThinking
+            ? `<div class="followup-row">${COPILOT_FOLLOWUPS.map(
+                (q) => `<button type="button" class="followup-chip" data-followup="${escapeHtml(q)}">${escapeHtml(q)}</button>`
+              ).join("")}</div>`
+            : "";
+
         return `
-          <div class="msg-bubble ${msg.sender === "user" ? "user" : "assistant"}">
-            <span class="msg-sender">${msg.sender === "user" ? "Anda" : "Groq Asisten"}</span>
-            <div>${formatChatText(msg.content)}</div>
+          <div class="msg-copilot">
+            <div class="msg-copilot-head">
+              <span class="msg-copilot-brand">
+                <span class="copilot-mini-ring" aria-hidden="true"></span>
+                <span>Copilot</span>
+              </span>
+              <button type="button" class="msg-copy-btn" data-copy-idx="${idx}">Salin</button>
+            </div>
+            <div class="msg-copilot-body">${formatChatText(msg.content)}</div>
             ${refs}
           </div>
+          ${followups}
         `;
       })
       .join("");
 
+    if (state.chatThinking) {
+      html += `
+        <div class="copilot-thinking" aria-label="Copilot sedang menyusun jawaban">
+          <div class="thinking-label">
+            <span class="copilot-mini-ring" aria-hidden="true"></span>
+            <span>Membaca berita IT terbaru...</span>
+          </div>
+          <div class="thinking-bar"></div>
+          <div class="thinking-bar short"></div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
     container.scrollTop = container.scrollHeight;
   }
 
@@ -1580,7 +1793,7 @@
 
   async function sendChatPrompt(text) {
     if (!state.user) {
-      showToast("Masuk terlebih dahulu untuk menggunakan Asisten Groq.");
+      showToast("Masuk terlebih dahulu untuk menggunakan Copilot.");
       setAuthMode("login");
       openModal("authModal");
       return;
@@ -1588,6 +1801,9 @@
 
     const trimmed = text.trim();
     if (!trimmed) return;
+
+    togglePromptPopover(false);
+    toggleHistoryDrawer(false);
 
     const sendBtn = document.getElementById("chatSendBtn");
     const input = document.getElementById("chatInput");
@@ -1598,6 +1814,7 @@
       const focusId = state.chatFocusArticle ? state.chatFocusArticle.id : null;
 
       state.chatMessages.push({ sender: "user", content: trimmed });
+      state.chatThinking = true;
       renderChatMessages();
       input.value = "";
       autoResizeChatInput();
@@ -1608,6 +1825,7 @@
       });
 
       clearChatArticleContext();
+      state.chatThinking = false;
       const assistantMessage = {
         ...res.data.assistantMessage,
         referencedArticles: res.data.referencedArticles || []
@@ -1618,6 +1836,7 @@
       renderChatMessages();
       await loadChatSessions(state.chatSearchQuery);
     } catch (err) {
+      state.chatThinking = false;
       state.chatMessages.pop();
       renderChatMessages();
       showToast(err.message);
@@ -1627,7 +1846,7 @@
   }
 
   function bindQuickPrompts() {
-    document.querySelectorAll(".quick-prompt-btn").forEach((btn) => {
+    document.querySelectorAll(".copilot-prompt-card").forEach((btn) => {
       btn.addEventListener("click", () => {
         sendChatPrompt(btn.dataset.prompt || btn.textContent);
       });
@@ -1654,7 +1873,8 @@
       btn.addEventListener("click", () => switchView(btn.dataset.mobileView));
     });
 
-    document.getElementById("tabletChatToggle").addEventListener("click", openChatDrawer);
+    document.getElementById("copilotToggleBtn").addEventListener("click", toggleCopilotPane);
+    document.getElementById("railCopilotBtn").addEventListener("click", toggleCopilotPane);
     document.getElementById("closeChatDrawerBtn").addEventListener("click", closeChatDrawer);
     document.getElementById("drawerScrim").addEventListener("click", closeChatDrawer);
 
@@ -1763,45 +1983,87 @@
         });
         state.activeChatId = res.data.id;
         state.chatMessages = [];
-        await loadChatSessions(state.chatSearchQuery);
-        showToast("Sesi obrolan baru dibuat.");
+        toggleHistoryDrawer(false);
+        await loadChatSessions("");
+        showToast("Obrolan baru dimulai.");
       } catch (err) {
         showToast(err.message);
       }
     });
 
-    document.getElementById("chatSessionSelect").addEventListener("change", (e) => {
-      const id = Number(e.target.value);
-      if (id) loadChatSessionDetail(id);
+    document.getElementById("toggleHistoryBtn").addEventListener("click", () => toggleHistoryDrawer());
+    document.getElementById("closeHistoryBtn").addEventListener("click", () => toggleHistoryDrawer(false));
+
+    document.getElementById("promptGalleryBtn").addEventListener("click", () => togglePromptPopover());
+    document.getElementById("closePromptPopoverBtn").addEventListener("click", () => togglePromptPopover(false));
+
+    document.querySelectorAll(".popover-prompt-item").forEach((btn) => {
+      btn.addEventListener("click", () => sendChatPrompt(btn.dataset.prompt || ""));
     });
 
-    document.getElementById("renameChatBtn").addEventListener("click", async () => {
-      if (!state.activeChatId) return;
-      const current = state.chatSessions.find((s) => s.id === state.activeChatId);
-      const nextTitle = prompt("Judul baru sesi chat:", current ? current.title : "");
-      if (!nextTitle || !nextTitle.trim()) return;
-      try {
-        await apiFetch(`/chats/${state.activeChatId}`, {
-          method: "PUT",
-          body: JSON.stringify({ title: nextTitle.trim() })
-        });
-        showToast("Judul sesi diperbarui.");
-        loadChatSessions(state.chatSearchQuery);
-      } catch (err) {
-        showToast(err.message);
+    document.getElementById("chatHistoryList").addEventListener("click", async (e) => {
+      const selectBtn = e.target.closest("[data-select-session]");
+      if (selectBtn) {
+        const id = Number(selectBtn.dataset.selectSession);
+        await loadChatSessionDetail(id);
+        toggleHistoryDrawer(false);
+        return;
+      }
+
+      const renameBtn = e.target.closest("[data-rename-session]");
+      if (renameBtn) {
+        const id = Number(renameBtn.dataset.renameSession);
+        const current = state.chatSessions.find((s) => s.id === id);
+        const nextTitle = prompt("Judul baru obrolan:", current ? current.title : "");
+        if (!nextTitle || !nextTitle.trim()) return;
+        try {
+          await apiFetch(`/chats/${id}`, {
+            method: "PUT",
+            body: JSON.stringify({ title: nextTitle.trim() })
+          });
+          showToast("Judul obrolan diperbarui.");
+          loadChatSessions(state.chatSearchQuery);
+        } catch (err) {
+          showToast(err.message);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete-session]");
+      if (delBtn) {
+        const id = Number(delBtn.dataset.deleteSession);
+        try {
+          await apiFetch(`/chats/${id}`, { method: "DELETE" });
+          if (state.activeChatId === id) {
+            state.activeChatId = null;
+            state.chatMessages = [];
+          }
+          showToast("Sesi obrolan dihapus.");
+          loadChatSessions(state.chatSearchQuery);
+        } catch (err) {
+          showToast(err.message);
+        }
       }
     });
 
-    document.getElementById("deleteChatBtn").addEventListener("click", async () => {
-      if (!state.activeChatId) return;
-      try {
-        await apiFetch(`/chats/${state.activeChatId}`, { method: "DELETE" });
-        state.activeChatId = null;
-        state.chatMessages = [];
-        showToast("Sesi chat dihapus.");
-        loadChatSessions(state.chatSearchQuery);
-      } catch (err) {
-        showToast(err.message);
+    document.getElementById("chatMessages").addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("[data-copy-idx]");
+      if (copyBtn) {
+        const msg = state.chatMessages[Number(copyBtn.dataset.copyIdx)];
+        if (msg && navigator.clipboard) {
+          try {
+            await navigator.clipboard.writeText(msg.content);
+            showToast("Jawaban Copilot disalin.");
+          } catch (err) {
+            showToast("Gagal menyalin teks.");
+          }
+        }
+        return;
+      }
+
+      const followupBtn = e.target.closest("[data-followup]");
+      if (followupBtn) {
+        sendChatPrompt(followupBtn.dataset.followup || "");
       }
     });
 
@@ -1837,6 +2099,8 @@
   initAppearance();
   renderAuthState();
   bindEvents();
+  renderChatSessionSelect();
+  renderChatMessages();
   if (state.user) {
     refreshUserScopedData();
   } else {
