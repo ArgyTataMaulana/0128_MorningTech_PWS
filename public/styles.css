@@ -336,13 +336,13 @@ textarea {
    ========================================================================== */
 .app-frame {
   margin-left: var(--rail-w);
+  width: calc(100% - var(--rail-w));
   min-height: 100vh;
-  padding: 22px 26px 28px;
+  padding: 22px 28px 28px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  max-width: 1520px;
 }
 
 body.copilot-open .app-frame {
@@ -611,18 +611,28 @@ body.drawer-copilot-open .copilot-fab {
   font-size: 0.86rem;
 }
 
-.dash-grid {
+.dash-hero-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.9fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
   gap: 20px;
-  align-items: start;
+  align-items: center;
+  margin-bottom: 20px;
 }
 
-.dash-left-col {
+.dash-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.metric-equal-card {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
 }
 
 .hero-stat-header {
@@ -709,13 +719,6 @@ body.drawer-copilot-open .copilot-fab {
   font-variant-numeric: tabular-nums;
 }
 
-/* Twin Floating Data Cards (Monthly sales + Total activity vibe) */
-.dash-cards-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .metric-card-title {
   font-size: 0.82rem;
   font-weight: 500;
@@ -746,7 +749,7 @@ body.drawer-copilot-open .copilot-fab {
 .metric-card-sub {
   font-size: 0.74rem;
   color: var(--ink-muted);
-  margin: 2px 0 14px;
+  margin: 2px 0 10px;
 }
 
 /* Mini Horizontal Sentiment Progress Bars */
@@ -829,26 +832,10 @@ body.drawer-copilot-open .copilot-fab {
   margin-top: 4px;
 }
 
-/* Right Dashboard Column (Quantity of data / Trend / Rings) */
-.dash-right-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sparkline-card .trend-pct {
-  font-size: 2rem;
-  font-weight: 600;
-  color: var(--ink-strong);
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin: 4px 0 2px;
-}
-
 .sparkline-svg {
   width: 100%;
-  height: 62px;
-  margin: 10px 0 12px;
+  height: 54px;
+  margin: 4px 0 8px;
   display: block;
 }
 
@@ -968,10 +955,28 @@ body.drawer-copilot-open .copilot-fab {
   color: var(--ink-strong);
 }
 
-.compact-feed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.compact-feed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1380px) {
+  body.copilot-open .dash-hero-row {
+    grid-template-columns: 1fr;
+  }
+
+  body.copilot-open .dash-metrics-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.copilot-open .dash-metrics-row > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  body.copilot-open .compact-feed-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .compact-feed-item {
@@ -2125,9 +2130,18 @@ html[data-theme="dark"] .toast {
     transform: translateX(0);
   }
 
-  .dash-grid,
+  .dash-hero-row,
+  .compact-feed-grid,
   .split-management {
     grid-template-columns: 1fr;
+  }
+
+  .dash-metrics-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-metrics-row > :last-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -2146,6 +2160,7 @@ html[data-theme="dark"] .toast {
 
   .app-frame {
     margin-left: 0;
+    width: 100%;
     padding: 14px 14px 20px;
   }
 
@@ -2176,8 +2191,12 @@ html[data-theme="dark"] .toast {
     display: none;
   }
 
-  .dash-cards-pair {
+  .dash-metrics-row {
     grid-template-columns: 1fr;
+  }
+
+  .dash-metrics-row > :last-child {
+    grid-column: auto;
   }
 
   .btn-primary,

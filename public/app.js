@@ -580,151 +580,157 @@
 
     container.innerHTML = `
       ${noticeHtml}
-      <div class="dash-grid">
-        <div class="dash-left-col">
-          <!-- Hero Stat Block -->
-          <div class="hero-stat-header">
-            <div class="hero-stat-kicker">
-              <span>Total Berita IT</span>
-              <button type="button" class="detail-link-btn" id="dashJumpFeedBtn">DETAIL &rsaquo;</button>
-            </div>
-            <div class="hero-big-number">${formatNumber(d.totalArticles)}</div>
-            <div class="icon-stat-stack">
-              <div class="icon-stat-row">
-                <div class="stat-icon-box cobalt" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                  </svg>
-                </div>
-                <div>
-                  <span class="stat-icon-label">Dianalisis Groq</span>
-                  <span class="stat-icon-value">${formatNumber(d.totalAnalyses)}</span>
-                </div>
-              </div>
 
-              <div class="icon-stat-row">
-                <div class="stat-icon-box sky" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
-                  </svg>
-                </div>
-                <div>
-                  <span class="stat-icon-label">Belum Dibaca</span>
-                  <span class="stat-icon-value">${formatNumber(d.unreadBookmarks)}</span>
-                </div>
-              </div>
-            </div>
+      <!-- Row 1: Balanced Hero KPI + Circular Rings -->
+      <div class="dash-hero-row">
+        <div class="hero-stat-header">
+          <div class="hero-stat-kicker">
+            <span>Total Berita IT</span>
+            <button type="button" class="detail-link-btn" id="dashJumpFeedBtn">DETAIL &rsaquo;</button>
           </div>
-
-          <!-- Twin Floating Cards -->
-          <div class="dash-cards-pair">
-            <div class="glass-card">
-              <div class="metric-card-title">Berita Hari Ini</div>
-              <div class="metric-card-value-row">
-                <span class="metric-card-value">${formatNumber(d.articlesToday)}</span>
-                <span class="trend-up">&#9650; Aktif</span>
+          <div class="hero-big-number">${formatNumber(d.totalArticles)}</div>
+          <div class="icon-stat-stack">
+            <div class="icon-stat-row">
+              <div class="stat-icon-box cobalt" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
               </div>
-              <div class="metric-card-sub">Dari ${formatNumber(d.totalSources)} sumber terhubung</div>
-
-              <div class="mini-bar-item">
-                <div class="mini-bar-top"><span>Positif</span><strong>${d.sentimentBreakdown.positive}</strong></div>
-                <div class="mini-bar-track"><div class="mini-bar-fill emerald" style="width:${barPct(d.sentimentBreakdown.positive)}"></div></div>
-              </div>
-              <div class="mini-bar-item">
-                <div class="mini-bar-top"><span>Netral</span><strong>${d.sentimentBreakdown.neutral}</strong></div>
-                <div class="mini-bar-track"><div class="mini-bar-fill cobalt" style="width:${barPct(d.sentimentBreakdown.neutral)}"></div></div>
-              </div>
-              <div class="mini-bar-item">
-                <div class="mini-bar-top"><span>Negatif</span><strong>${d.sentimentBreakdown.negative}</strong></div>
-                <div class="mini-bar-track"><div class="mini-bar-fill coral" style="width:${barPct(d.sentimentBreakdown.negative)}"></div></div>
+              <div>
+                <span class="stat-icon-label">Dianalisis Groq</span>
+                <span class="stat-icon-value">${formatNumber(d.totalAnalyses)}</span>
               </div>
             </div>
 
-            <div class="glass-card">
-              <div class="metric-card-title">Total Aktivitas</div>
-              <div class="metric-card-value-row">
-                <span class="metric-card-value">${formatNumber(totalActivity)}</span>
-                <span class="trend-up">&#9650; Live</span>
+            <div class="icon-stat-row">
+              <div class="stat-icon-box sky" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
+                </svg>
               </div>
-              <div class="metric-card-sub">Artikel, analisis, simpanan, dan sesi chat</div>
-              ${buildActivityMatrix([
-                { label: "ART", value: d.totalArticles, tone: "cobalt" },
-                { label: "AI", value: d.totalAnalyses, tone: "sky" },
-                { label: "SAVE", value: d.totalBookmarks, tone: "coral" },
-                { label: "CHAT", value: d.totalChatSessions, tone: "cobalt" }
-              ])}
-            </div>
-          </div>
-
-          <!-- Latest Brief / High-Impact Preview -->
-          <div class="glass-card">
-            <div class="section-head">
-              <h3>${d.highImpactHighlights && d.highImpactHighlights.length > 0 ? "Sorotan Berdampak Tinggi" : "Cuplikan Berita Pagi Ini"}</h3>
-              <button type="button" class="btn-text" id="dashSeeAllFeedBtn">Lihat Semua</button>
-            </div>
-            <div class="compact-feed-list">
-              ${
-                previewItems.length > 0
-                  ? previewItems
-                      .map(
-                        (item) => `
-                      <div class="compact-feed-item">
-                        <div style="min-width:0;">
-                          <a class="compact-feed-title" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
-                          <span style="font-size:0.79rem;color:var(--ink-muted);display:block;">${escapeHtml(String(item.sub || "").slice(0, 130))}</span>
-                        </div>
-                        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
-                          <span class="source-pill">${escapeHtml(item.badge)}</span>
-                          ${item.id ? `<button type="button" class="btn-text" data-dash-ask="${item.id}">Tanya</button>` : ""}
-                        </div>
-                      </div>
-                    `
-                      )
-                      .join("")
-                  : `<p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">Belum ada berita tersimpan. Klik Sinkronkan di kanan atas setelah database terhubung.</p>`
-              }
+              <div>
+                <span class="stat-icon-label">Belum Dibaca</span>
+                <span class="stat-icon-value">${formatNumber(d.unreadBookmarks)}</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Right Dashboard Column: Quantity of Data + Rings -->
-        <div class="dash-right-col">
-          <div class="glass-card sparkline-card">
-            <div class="metric-card-title">Cakupan Analisis Groq (7 Hari)</div>
-            <div class="trend-pct">${analyzedRatio}%</div>
-            <div class="metric-card-sub">${formatNumber(d.totalAnalyses)} dari ${formatNumber(d.totalArticles)} berita teranalisis</div>
-            ${buildSparklineSvg(d.dailyTrend)}
-            <div class="source-table">
-              ${d.sourceBreakdown
-                .map(
-                  (src) => `
-                <div class="source-table-row">
-                  <span class="source-table-name">${escapeHtml(src.name)}</span>
-                  <span class="source-table-count">${formatNumber(src.articleCount)}</span>
-                  <span class="status-tri ${src.isActive !== false ? "up" : "idle"}">${src.isActive !== false ? "&#9650;" : "&#9679;"}</span>
-                </div>
-              `
-                )
-                .join("")}
+        <div class="glass-card rings-card">
+          <div class="ring-metric-row">
+            ${buildRingSvg(positivePct, "cobalt")}
+            <div>
+              <span class="ring-info-value">${formatNumber(d.sentimentBreakdown.positive)}</span>
+              <span class="ring-info-label">Berita Sentimen Positif</span>
             </div>
+          </div>
+          <div class="ring-metric-row">
+            ${buildRingSvg(highImpactPct, "emerald")}
+            <div>
+              <span class="ring-info-value">${formatNumber(d.impactBreakdown.high)}</span>
+              <span class="ring-info-label">Berita Dampak Tinggi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: 3 Equal-Height Symmetrical Data Cards -->
+      <div class="dash-metrics-row">
+        <div class="glass-card metric-equal-card">
+          <div>
+            <div class="metric-card-title">Berita Hari Ini</div>
+            <div class="metric-card-value-row">
+              <span class="metric-card-value">${formatNumber(d.articlesToday)}</span>
+              <span class="trend-up">&#9650; Aktif</span>
+            </div>
+            <div class="metric-card-sub">Dari ${formatNumber(d.totalSources)} sumber terhubung</div>
           </div>
 
-          <div class="glass-card rings-card">
-            <div class="ring-metric-row">
-              ${buildRingSvg(positivePct, "cobalt")}
-              <div>
-                <span class="ring-info-value">${formatNumber(d.sentimentBreakdown.positive)}</span>
-                <span class="ring-info-label">Berita Sentimen Positif</span>
-              </div>
+          <div>
+            <div class="mini-bar-item">
+              <div class="mini-bar-top"><span>Positif</span><strong>${d.sentimentBreakdown.positive}</strong></div>
+              <div class="mini-bar-track"><div class="mini-bar-fill emerald" style="width:${barPct(d.sentimentBreakdown.positive)}"></div></div>
             </div>
-            <div class="ring-metric-row">
-              ${buildRingSvg(highImpactPct, "emerald")}
-              <div>
-                <span class="ring-info-value">${formatNumber(d.impactBreakdown.high)}</span>
-                <span class="ring-info-label">Berita Dampak Tinggi</span>
-              </div>
+            <div class="mini-bar-item">
+              <div class="mini-bar-top"><span>Netral</span><strong>${d.sentimentBreakdown.neutral}</strong></div>
+              <div class="mini-bar-track"><div class="mini-bar-fill cobalt" style="width:${barPct(d.sentimentBreakdown.neutral)}"></div></div>
+            </div>
+            <div class="mini-bar-item">
+              <div class="mini-bar-top"><span>Negatif</span><strong>${d.sentimentBreakdown.negative}</strong></div>
+              <div class="mini-bar-track"><div class="mini-bar-fill coral" style="width:${barPct(d.sentimentBreakdown.negative)}"></div></div>
             </div>
           </div>
+        </div>
+
+        <div class="glass-card metric-equal-card">
+          <div>
+            <div class="metric-card-title">Total Aktivitas</div>
+            <div class="metric-card-value-row">
+              <span class="metric-card-value">${formatNumber(totalActivity)}</span>
+              <span class="trend-up">&#9650; Live</span>
+            </div>
+            <div class="metric-card-sub">Artikel, analisis, simpanan, dan sesi chat</div>
+          </div>
+          ${buildActivityMatrix([
+            { label: "ART", value: d.totalArticles, tone: "cobalt" },
+            { label: "AI", value: d.totalAnalyses, tone: "sky" },
+            { label: "SAVE", value: d.totalBookmarks, tone: "coral" },
+            { label: "CHAT", value: d.totalChatSessions, tone: "cobalt" }
+          ])}
+        </div>
+
+        <div class="glass-card metric-equal-card sparkline-card">
+          <div>
+            <div class="metric-card-title">Cakupan Analisis Groq (7 Hari)</div>
+            <div class="metric-card-value-row">
+              <span class="metric-card-value">${analyzedRatio}%</span>
+            </div>
+            <div class="metric-card-sub">${formatNumber(d.totalAnalyses)} dari ${formatNumber(d.totalArticles)} berita teranalisis</div>
+          </div>
+          ${buildSparklineSvg(d.dailyTrend)}
+          <div class="source-table">
+            ${d.sourceBreakdown
+              .map(
+                (src) => `
+              <div class="source-table-row">
+                <span class="source-table-name">${escapeHtml(src.name)}</span>
+                <span class="source-table-count">${formatNumber(src.articleCount)}</span>
+                <span class="status-tri ${src.isActive !== false ? "up" : "idle"}">${src.isActive !== false ? "&#9650;" : "&#9679;"}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Full-Width Symmetrical News Preview -->
+      <div class="glass-card dash-feed-card">
+        <div class="section-head">
+          <h3>${d.highImpactHighlights && d.highImpactHighlights.length > 0 ? "Sorotan Berdampak Tinggi" : "Cuplikan Berita Pagi Ini"}</h3>
+          <button type="button" class="btn-text" id="dashSeeAllFeedBtn">Lihat Semua</button>
+        </div>
+        <div class="compact-feed-grid">
+          ${
+            previewItems.length > 0
+              ? previewItems
+                  .map(
+                    (item) => `
+                  <div class="compact-feed-item">
+                    <div style="min-width:0;">
+                      <a class="compact-feed-title" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+                      <span style="font-size:0.79rem;color:var(--ink-muted);display:block;">${escapeHtml(String(item.sub || "").slice(0, 120))}</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+                      <span class="source-pill">${escapeHtml(item.badge)}</span>
+                      ${item.id ? `<button type="button" class="btn-text" data-dash-ask="${item.id}">Tanya</button>` : ""}
+                    </div>
+                  </div>
+                `
+                  )
+                  .join("")
+              : `<p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">Belum ada berita tersimpan. Klik Sinkronkan di kanan atas setelah database terhubung.</p>`
+          }
         </div>
       </div>
     `;
