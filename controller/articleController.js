@@ -1,0 +1,209 @@
+const { Op, Sequelize } = require("sequelize");
+const db = require("../models");
+const { syncNewsArticles } = require("../services/newsSyncService");
+const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+
+async function getAll(req, res, next) {
+  try {
+    let syncInfo = null;
+    if (req.query.autosync !== "false") {
+      try {
+        syncInfo = await syncNewsArticles({ force: false });
+      } catch (err) {
+        syncInfo = { skipped: true, reason: "sync_failed", error: err.message };
+      }
+    }
+
+    const page = parsePositiveInt(req.query.page, 1);
+    const limit = Math.min(parsePositiveInt(req.query.limit, 12), 50);
+    const offset = (page - 1) * limit;
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const tag = typeof req.query.tag === "string" ? req.query.tag.trim().toLowerCase() : "";
+    const sourceId = parsePositiveInt(req.query.source_id, null);
+
+    const where = {};
+    const andConditions = [];
+
+    if (sourceId) {
+      where.source_id = sourceId;
+    }
+
+    if (q) {
+      andConditions.push({
+        [Op.or]: [
+          { title: { [Op.iLike]: `%${q}%` } },
+          { summary: { [Op.iLike]: `%${q}%` } },
+          { author: { [Op.iLike]: `%${q}%` } }
+        ]
+      });
+    }
+
+    if (tag) {
+      andConditions.push(
+        Sequelize.where(Sequelize.cast(Sequelize.col("Article.tags"), "TEXT"), {
+          [Op.iLike]: `%${tag}%`
+        })
+      );
+    }
+
+    if (andConditions.length > 0) {
+      where[Op.and] = andConditions;
+    }
+
+    const { count, rows } = await db.Article.findAndCountAll({
+      where,
+      include: [
+        {
+          model: db.Source,
+          as: "source",
+          attributes: ["id", "name", "type", "last_synced_at"]
+        }
+      ],
+      order: [
+        ["published_at", "DESC"],
+        ["id", "DESC"]
+      ],
+      limit,
+      offset
+    });
+
+    let bookmarkByArticle = new Map();
+    let analysisByArticle = new Map();
+
+    if (req.user && rows.length > 0) {
+      const articleIds = rows.map((r) => r.id);
+      const [bookmarks, analyses] = await Promise.all([
+        db.Bookmark.findAll({
+          where: { user_id: req.user.id, article_id: articleIds }
+        }),
+        db.Analysis.findAll({
+          where: { user_id: req.user.id, article_id: articleIds },
+          order: [["created_at", "DESC"]]
+        })
+      ]);
+
+      bookmarkByArticle = new Map(bookmarks.map((b) => [b.article_id, b]));
+      for (const a of analyses) {
+        if (!analysisByArticle.has(a.article_id)) {
+          analysisByArticle.set(a.article_id, a);
+        }
+      }
+    }
+
+    const enriched = rows.map((article) => {
+      const plain = article.toJSON();
+      const bm = bookmarkByArticle.get(article.id) || null;
+      const analysis = analysisByArticle.get(article.id) || null;
+      return {
+        ...plain,
+        user_bookmark: bm
+          ? { id: bm.id, collection_id: bm.collection_id, is_read: bm.is_read, note: bm.note }
+          : null,
+        latest_analysis: analysis
+          ? {
+              id: analysis.id,
+              summary_id: analysis.summary_id,
+              sentiment: analysis.sentiment,
+              impact_level: analysis.impact_level,
+              key_points: analysis.key_points,
+              user_note: analysis.user_note,
+              model_used: analysis.model_used
+            }
+          : null
+      };
+    });
+
+    const latestSource = await db.Source.findOne({
+      where: { last_synced_at: { [Op.ne]: null } },
+      order: [["last_synced_at", "DESC"]],
+      attributes: ["last_synced_at"]
+    });
+
+    return sendSuccess(res, 200, "Daftar berita IT berhasil diambil.", enriched, {
+      page,
+      limit,
+      total: count,
+      totalPages: Math.ceil(count / limit) || 1,
+      lastSyncedAt: latestSource ? latestSource.last_synced_at : null,
+      autoSync: syncInfo ? { skipped: syncInfo.skipped, added: syncInfo.added || 0 } : null
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getById(req, res, next) {
+  try {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) {
+      return sendError(res, 400, "Parameter ID artikel tidak valid.");
+    }
+
+    const article = await db.Article.findByPk(id, {
+      include: [
+        {
+          model: db.Source,
+          as: "source",
+          attributes: ["id", "name", "type", "url"]
+        }
+      ]
+    });
+
+    if (!article) {
+      return sendError(res, 404, "Artikel tidak ditemukan.");
+    }
+
+    const plain = article.toJSON();
+
+    if (req.user) {
+      const [analyses, bookmark] = await Promise.all([
+        db.Analysis.findAll({
+          where: { user_id: req.user.id, article_id: id },
+          order: [["created_at", "DESC"]]
+        }),
+        db.Bookmark.findOne({
+          where: { user_id: req.user.id, article_id: id }
+        })
+      ]);
+      plain.analyses = analyses;
+      plain.user_bookmark = bookmark;
+    }
+
+    return sendSuccess(res, 200, "Detail artikel berhasil diambil.", plain);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function sync(req, res, next) {
+  try {
+    const result = await syncNewsArticles({ force: true });
+    return sendSuccess(res, 200, "Sinkronisasi berita IT selesai.", result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function cronSync(req, res, next) {
+  try {
+    const expectedSecret = process.env.CRON_SECRET;
+    if (expectedSecret) {
+      const authHeader = req.headers.authorization || "";
+      if (authHeader !== `Bearer ${expectedSecret}`) {
+        return sendError(res, 401, "Cron secret tidak valid.");
+      }
+    }
+
+    const result = await syncNewsArticles({ force: true });
+    return sendSuccess(res, 200, "Cron sinkronisasi berita harian selesai.", result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = {
+  getAll,
+  getById,
+  sync,
+  cronSync
+};
