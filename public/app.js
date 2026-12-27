@@ -17,6 +17,7 @@
     activeView: "dashboard",
     authMode: "login",
     articles: [],
+    highlightArticles: [],
     articleMeta: { page: 1, totalPages: 1, total: 0, lastSyncedAt: null },
     articlesError: null,
     sources: [],
@@ -385,6 +386,75 @@
     switchView(state.activeView);
   }
 
+  function getDomainLabel(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch (err) {
+      return "morningtech.it";
+    }
+  }
+
+  function getMonogram(sourceName, domain) {
+    const raw = (sourceName || domain || "IT").replace(/[^a-zA-Z0-9]/g, "");
+    return raw.slice(0, 2).toUpperCase() || "IT";
+  }
+
+  function buildFallbackHtml(sourceName, url) {
+    const domain = getDomainLabel(url);
+    const code = getMonogram(sourceName, domain);
+    return `<div class="media-fallback"><span class="media-fallback-code">${escapeHtml(code)}</span><span class="media-fallback-domain">${escapeHtml(domain)}</span></div>`;
+  }
+
+  function buildMediaInnerHtml(art, imgClass) {
+    const sourceName = art.source ? art.source.name : art.badge || "IT";
+    if (art.image_url) {
+      return `<img class="${imgClass}" src="${escapeHtml(art.image_url)}" alt="${escapeHtml(art.title || "Cover berita IT")}" loading="lazy" decoding="async" data-fallback-source="${escapeHtml(sourceName)}" data-fallback-url="${escapeHtml(art.url || "")}">`;
+    }
+    return buildFallbackHtml(sourceName, art.url);
+  }
+
+  function renderHighlightCarousel() {
+    const strip = document.getElementById("highlightStrip");
+    const track = document.getElementById("highlightTrack");
+    if (!strip || !track) return;
+
+    const pool = state.highlightArticles.length > 0 ? state.highlightArticles : state.articles;
+    if (!pool || pool.length === 0) {
+      strip.classList.add("hidden");
+      return;
+    }
+
+    strip.classList.remove("hidden");
+    const sorted = [...pool].sort((a, b) => Number(Boolean(b.image_url)) - Number(Boolean(a.image_url)));
+    const featured = sorted.slice(0, 10);
+
+    track.innerHTML = featured
+      .map((art) => {
+        const sourceName = art.source ? art.source.name : "Sumber IT";
+        return `
+          <article class="highlight-card">
+            ${buildMediaInnerHtml(art, "highlight-img")}
+            <div class="highlight-scrim" aria-hidden="true"></div>
+            <div class="highlight-top">
+              <span class="highlight-badge">${escapeHtml(sourceName)}</span>
+              <span class="highlight-time">${escapeHtml(formatRelativeTime(art.published_at))}</span>
+            </div>
+            <div class="highlight-bottom">
+              <h3 class="highlight-title">
+                <a href="${escapeHtml(art.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(art.title)}</a>
+              </h3>
+              <div class="highlight-actions">
+                <button type="button" class="highlight-action-btn" data-analyze-article="${art.id}">Analisis</button>
+                <button type="button" class="highlight-action-btn" data-bookmark-article="${art.id}">Simpan</button>
+                <button type="button" class="highlight-action-btn" data-ask-article="${art.id}">Tanya</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
   // =========================================================================
   // SVG Visual Builders (Rings, Sparkline, Segmented Activity Matrix)
   // =========================================================================
@@ -558,6 +628,7 @@
             id: h.article ? h.article.id : null,
             title: h.article ? h.article.title : "Artikel IT",
             url: h.article ? h.article.url : "#",
+            image_url: h.article ? h.article.image_url : null,
             sub: h.summary_id,
             badge: "HIGH IMPACT"
           }))
@@ -565,6 +636,7 @@
             id: a.id,
             title: a.title,
             url: a.url,
+            image_url: a.image_url || null,
             sub: a.summary || "Klik untuk membaca artikel lengkap atau jalankan analisis Groq.",
             badge: a.source ? a.source.name : "IT"
           }));
@@ -717,9 +789,14 @@
                   .map(
                     (item) => `
                   <div class="compact-feed-item">
-                    <div style="min-width:0;">
-                      <a class="compact-feed-title" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
-                      <span style="font-size:0.79rem;color:var(--ink-muted);display:block;">${escapeHtml(String(item.sub || "").slice(0, 120))}</span>
+                    <div class="compact-feed-left">
+                      <a class="compact-thumb" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(item.title)}">
+                        ${buildMediaInnerHtml(item, "")}
+                      </a>
+                      <div style="min-width:0;">
+                        <a class="compact-feed-title" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+                        <span style="font-size:0.78rem;color:var(--ink-muted);display:block;">${escapeHtml(String(item.sub || "").slice(0, 96))}</span>
+                      </div>
                     </div>
                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
                       <span class="source-pill">${escapeHtml(item.badge)}</span>
@@ -776,12 +853,16 @@
     try {
       const res = await apiFetch(`/articles?${params.toString()}`);
       state.articles = res.data || [];
+      if (!q && !sourceId && page === 1) {
+        state.highlightArticles = state.articles;
+      }
       state.articleMeta = res.meta || { page: 1, totalPages: 1, total: 0, lastSyncedAt: null };
       state.articlesError = null;
 
       document.getElementById("lastSyncLabel").textContent = formatRelativeTime(
         state.articleMeta.lastSyncedAt
       );
+      renderHighlightCarousel();
       renderArticles();
     } catch (err) {
       state.articlesError = err.message;
@@ -840,29 +921,34 @@
 
         return `
           <article class="article-card">
-            <div class="article-meta-row">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="source-pill">${escapeHtml(sourceName)}</span>
-                <span>${escapeHtml(art.author || "Kontributor")}</span>
+            <a class="article-thumb" href="${escapeHtml(art.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(art.title)}">
+              ${buildMediaInnerHtml(art, "")}
+            </a>
+            <div class="article-body">
+              <div class="article-meta-row">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="source-pill">${escapeHtml(sourceName)}</span>
+                  <span>${escapeHtml(art.author || "Kontributor")}</span>
+                </div>
+                <span class="mono-meta">${escapeHtml(formatRelativeTime(art.published_at))}</span>
               </div>
-              <span class="mono-meta">${escapeHtml(formatRelativeTime(art.published_at))}</span>
-            </div>
-            <h2 class="article-title">
-              <a href="${escapeHtml(art.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(art.title)}</a>
-            </h2>
-            ${art.summary ? `<p class="article-summary">${escapeHtml(art.summary)}</p>` : ""}
-            ${tagsHtml ? `<div class="tag-row">${tagsHtml}</div>` : ""}
-            ${analysisPreview}
-            <div class="article-actions">
-              <button type="button" class="action-ghost" data-analyze-article="${art.id}">
-                ${analysis ? "Analisis Ulang" : "Analisis Groq"}
-              </button>
-              <button type="button" class="action-ghost" data-bookmark-article="${art.id}">
-                ${art.user_bookmark ? "Tersimpan" : "Simpan"}
-              </button>
-              <button type="button" class="action-ghost" data-ask-article="${art.id}">
-                Tanya Asisten
-              </button>
+              <h2 class="article-title">
+                <a href="${escapeHtml(art.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(art.title)}</a>
+              </h2>
+              ${art.summary ? `<p class="article-summary">${escapeHtml(art.summary)}</p>` : ""}
+              ${tagsHtml ? `<div class="tag-row">${tagsHtml}</div>` : ""}
+              ${analysisPreview}
+              <div class="article-actions">
+                <button type="button" class="action-ghost" data-analyze-article="${art.id}">
+                  ${analysis ? "Analisis Ulang" : "Analisis Groq"}
+                </button>
+                <button type="button" class="action-ghost" data-bookmark-article="${art.id}">
+                  ${art.user_bookmark ? "Tersimpan" : "Simpan"}
+                </button>
+                <button type="button" class="action-ghost" data-ask-article="${art.id}">
+                  Tanya Asisten
+                </button>
+              </div>
             </div>
           </article>
         `;
@@ -2052,7 +2138,7 @@
       }
     });
 
-    document.getElementById("articlesList").addEventListener("click", (e) => {
+    const handleArticleCardClick = (e) => {
       const analyzeBtn = e.target.closest("[data-analyze-article]");
       if (analyzeBtn) {
         handleAnalyzeArticle(analyzeBtn.dataset.analyzeArticle, analyzeBtn);
@@ -2074,11 +2160,43 @@
       const askBtn = e.target.closest("[data-ask-article]");
       if (askBtn) {
         const artId = Number(askBtn.dataset.askArticle);
-        const article = state.articles.find((a) => a.id === artId);
+        const article =
+          state.articles.find((a) => a.id === artId) ||
+          state.highlightArticles.find((a) => a.id === artId);
         setChatArticleContext(artId, article ? article.title : `Artikel #${artId}`);
         openChatDrawer();
       }
+    };
+
+    document.getElementById("articlesList").addEventListener("click", handleArticleCardClick);
+    document.getElementById("highlightTrack").addEventListener("click", handleArticleCardClick);
+
+    document.getElementById("carouselPrevBtn").addEventListener("click", () => {
+      document.getElementById("highlightTrack").scrollBy({ left: -320, behavior: "smooth" });
     });
+    document.getElementById("carouselNextBtn").addEventListener("click", () => {
+      document.getElementById("highlightTrack").scrollBy({ left: 320, behavior: "smooth" });
+    });
+
+    // Global capture listener replacing broken external thumbnails with clean monogram fallback
+    document.addEventListener(
+      "error",
+      (e) => {
+        const target = e.target;
+        if (target && target.tagName === "IMG" && target.dataset.fallbackUrl !== undefined) {
+          const wrapper = target.parentElement;
+          if (wrapper) {
+            const temp = document.createElement("div");
+            temp.innerHTML = buildFallbackHtml(
+              target.dataset.fallbackSource || "IT",
+              target.dataset.fallbackUrl || ""
+            );
+            wrapper.replaceChild(temp.firstElementChild, target);
+          }
+        }
+      },
+      true
+    );
 
     document.getElementById("newChatBtn").addEventListener("click", async () => {
       if (!state.user) {

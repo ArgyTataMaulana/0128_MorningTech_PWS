@@ -127,6 +127,29 @@
 
       <!-- VIEW 2: FEED BERITA IT -->
       <section id="view-feed" class="view-section" aria-label="Berita IT terbaru">
+        <!-- Netflix-Style Horizontal Highlight Carousel Row -->
+        <section class="highlight-strip" id="highlightStrip" aria-label="Sorotan Visual Pagi">
+          <div class="highlight-strip-head">
+            <div>
+              <span class="topbar-eyebrow" style="margin-bottom:2px;">SOROTAN VISUAL</span>
+              <h2 class="highlight-strip-title">Pilihan Pagi Ini</h2>
+            </div>
+            <div class="carousel-controls">
+              <button type="button" class="icon-chip" id="carouselPrevBtn" aria-label="Geser sorotan ke kiri">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button type="button" class="icon-chip" id="carouselNextBtn" aria-label="Geser sorotan ke kanan">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="highlight-track" id="highlightTrack" aria-live="polite"></div>
+        </section>
+
         <div class="glass-card toolbar-card">
           <form class="search-form" id="articleSearchForm">
             <div class="input-icon-wrap">

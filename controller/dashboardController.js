@@ -54,7 +54,7 @@ async function getSummary(req, res, next) {
           {
             model: db.Article,
             as: "article",
-            attributes: ["id", "title", "url", "published_at"],
+            attributes: ["id", "title", "url", "image_url", "published_at"],
             include: [
               {
                 model: db.Source,

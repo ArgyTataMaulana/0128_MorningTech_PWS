@@ -1,9 +1,102 @@
+const { Op } = require("sequelize");
 const db = require("../models");
 
 const REQUEST_TIMEOUT_MS = 5000;
+const OG_TIMEOUT_MS = 2500;
+const OG_MAX_BYTES = 52000;
 const USER_AGENT = "MorningTechPWS/1.0 (+https://github.com/0128_MorningTech_PWS)";
 
 let syncInProgress = null;
+
+function resolveValidImageUrl(rawUrl, baseUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim().replace(/&amp;/g, "&");
+  if (!trimmed || trimmed.startsWith("data:")) return null;
+  try {
+    const resolved = new URL(trimmed, baseUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return null;
+    return resolved.toString();
+  } catch (err) {
+    return null;
+  }
+}
+
+function extractMetaImageFromHtml(html, baseUrl) {
+  if (!html) return null;
+  const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+  const keys = ["og:image", "og:image:secure_url", "twitter:image", "twitter:image:src"];
+
+  for (const key of keys) {
+    for (const tag of metaTags) {
+      const lower = tag.toLowerCase();
+      if (!lower.includes(key)) continue;
+      const contentMatch = tag.match(/\bcontent\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+      if (contentMatch) {
+        const candidate = resolveValidImageUrl(contentMatch[1] || contentMatch[2], baseUrl);
+        if (candidate) return candidate;
+      }
+    }
+  }
+  return null;
+}
+
+async function fetchOgImage(articleUrl) {
+  if (!articleUrl || !/^https?:\/\//i.test(articleUrl)) return null;
+  if (/news\.ycombinator\.com\/item/i.test(articleUrl)) return null;
+  if (/\.(pdf|zip|tar|gz|mp4|mp3|png|jpe?g|gif|webp)(\?.*)?$/i.test(articleUrl)) return null;
+
+  try {
+    const response = await fetch(articleUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; MorningTechBot/1.0)",
+        Accept: "text/html,application/xhtml+xml"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(OG_TIMEOUT_MS)
+    });
+
+    if (!response.ok) return null;
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().includes("text/html")) return null;
+
+    let html = "";
+    if (response.body && typeof response.body.getReader === "function") {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let totalBytes = 0;
+
+      try {
+        while (totalBytes < OG_MAX_BYTES) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          html += decoder.decode(value, { stream: true });
+          if (html.toLowerCase().includes("</head>")) break;
+        }
+      } finally {
+        reader.cancel().catch(() => {});
+      }
+    } else {
+      html = (await response.text()).slice(0, OG_MAX_BYTES);
+    }
+
+    return extractMetaImageFromHtml(html, response.url || articleUrl);
+  } catch (err) {
+    return null;
+  }
+}
+
+function extractRssImage(block, baseUrl) {
+  const mediaMatch =
+    block.match(/<media:(?:content|thumbnail)[^>]*\burl=["']([^"']+)["']/i) ||
+    block.match(/<enclosure[^>]*\btype=["']image\/[^"']+["'][^>]*\burl=["']([^"']+)["']/i) ||
+    block.match(/<enclosure[^>]*\burl=["']([^"']+)["'][^>]*\btype=["']image\/[^"']+["']/i) ||
+    block.match(/<img[^>]*\bsrc=["']([^"']+)["']/i);
+  if (mediaMatch && mediaMatch[1]) {
+    return resolveValidImageUrl(mediaMatch[1], baseUrl);
+  }
+  return null;
+}
 
 function cleanText(raw) {
   if (!raw || typeof raw !== "string") return "";
@@ -117,6 +210,16 @@ async function fetchHackerNewsArticles(topUrl, limit = 10) {
     });
   }
 
+  // Enrich Hacker News articles with real OpenGraph preview images in parallel
+  const ogResults = await Promise.allSettled(
+    articles.map((art) => fetchOgImage(art.url))
+  );
+  ogResults.forEach((res, idx) => {
+    if (res.status === "fulfilled" && res.value) {
+      articles[idx].image_url = res.value;
+    }
+  });
+
   return articles;
 }
 
@@ -161,7 +264,7 @@ async function fetchSimpleRssArticles(rssUrl, limit = 8) {
       summary: description ? description.slice(0, 1000) : null,
       url: link,
       author: author.slice(0, 160),
-      image_url: null,
+      image_url: extractRssImage(block, link),
       tags: ["rss", "tech"],
       published_at: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate
     });
@@ -264,6 +367,30 @@ async function runSync({ force = false } = {}) {
         error: err.message
       });
     }
+  }
+
+  // Backfill up to 10 existing articles missing image_url with real og:image previews
+  try {
+    const missingImages = await db.Article.findAll({
+      where: {
+        image_url: { [Op.is]: null }
+      },
+      order: [["published_at", "DESC"]],
+      limit: 10
+    });
+
+    if (missingImages.length > 0) {
+      const ogResults = await Promise.allSettled(
+        missingImages.map((art) => fetchOgImage(art.url))
+      );
+      for (let i = 0; i < missingImages.length; i += 1) {
+        if (ogResults[i].status === "fulfilled" && ogResults[i].value) {
+          await missingImages[i].update({ image_url: ogResults[i].value });
+        }
+      }
+    }
+  } catch (err) {
+    // Non-fatal backfill error
   }
 
   return {
