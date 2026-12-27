@@ -6,7 +6,6 @@
     refreshToken: "mt_refresh_token",
     user: "mt_user",
     theme: "mt_theme",
-    photo: "mt_photo",
     copilotOpen: "mt_copilot_open"
   };
 
@@ -157,10 +156,7 @@
   // =========================================================================
   function initAppearance() {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || "light";
-    const rawPhoto = localStorage.getItem(STORAGE_KEYS.photo);
-    const savedPhoto = rawPhoto === "map" || rawPhoto === "photo" ? rawPhoto : "map";
     applyTheme(savedTheme);
-    applyPhoto(savedPhoto);
 
     const todayLabel = new Intl.DateTimeFormat("id-ID", {
       weekday: "long",
@@ -204,11 +200,6 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem(STORAGE_KEYS.theme, theme);
-  }
-
-  function applyPhoto(photo) {
-    document.documentElement.setAttribute("data-photo", photo);
-    localStorage.setItem(STORAGE_KEYS.photo, photo);
   }
 
   function renderAuthState() {
@@ -2077,13 +2068,6 @@
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       applyTheme(current === "dark" ? "light" : "dark");
-    });
-
-    document.getElementById("photoToggleBtn").addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-photo");
-      const next = current === "map" ? "photo" : "map";
-      applyPhoto(next);
-      showToast(next === "map" ? "Latar Peta Dunia Vektor aktif." : "Latar Foto Peta Dunia aktif.");
     });
 
     const triggerAuth = () => {

@@ -13,8 +13,7 @@ Dokumen arah visual ini memadukan preferensi pengguna (tampilan profesional berg
 
 ## 2. Visual System & Written Purpose
 - **Kanvas & Latar Peta Dunia Asli (Non-AI)**:
-  - Default menggunakan kartografi peta dunia domain publik asli dari Wikimedia Commons (`/assets/world-map.svg`) yang dipadukan dengan *sculptural globe halo* di tengah kanvas `#F2F5FB` dan 5 titik hub teknologi seragam dalam 1 warna aksen utama (`#5B6BFF`, variasi opasitas `0.42–0.68`, mematuhi `R-29`).
-  - Mode latar alternatif (`data-photo="photo"`) menggunakan foto peta dunia abu-abu minimalis asli dari Unsplash (`photo-1569997768068-4dc032f4c509`) yang dapat diganti melalui tombol di icon rail kiri.
+  - Menggunakan 1 latar kartografi peta dunia domain publik asli dari Wikimedia Commons (`/assets/world-map.svg`) yang dipadukan dengan *sculptural globe halo* di tengah kanvas `#F2F5FB` dan 5 titik hub teknologi seragam dalam 1 warna aksen utama (`#5B6BFF`, variasi opasitas `0.42–0.68`, mematuhi `R-29`).
 - **Anggaran Glassmorphism Ketat (`R-10`)**:
   - Efek `backdrop-filter: blur(...)` dibatasi **hanya pada 2 bidang arsitektural** (`.icon-rail` / `.mobile-bottom-nav` dan `.chat-panel`).
   - Seluruh kartu di dalam workspace (`.glass-card`, `.article-card`) menggunakan permukaan semi-transparan murni `rgba(255, 255, 255, 0.78)` (terang) / `rgba(23, 29, 49, 0.76)` (gelap) **tanpa** tumpukan `backdrop-filter`, sehingga ringan di GPU seluler dan kontur peta dunia tetap terlihat halus.
