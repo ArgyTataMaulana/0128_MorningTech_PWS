@@ -357,6 +357,63 @@
     `;
   }
 
+  function buildSparklineSvg(dailyTrend) {
+    const series =
+      Array.isArray(dailyTrend) && dailyTrend.length >= 2
+        ? dailyTrend
+        : [
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 },
+            { articles: 0, analyses: 0 }
+          ];
+
+    const width = 240;
+    const height = 60;
+    const padX = 6;
+    const padTop = 8;
+    const padBottom = 10;
+    const usableH = height - padTop - padBottom;
+    const stepX = (width - padX * 2) / (series.length - 1);
+
+    const maxVal = Math.max(
+      1,
+      ...series.map((pt) => Math.max(Number(pt.articles) || 0, Number(pt.analyses) || 0))
+    );
+
+    const buildPath = (key) => {
+      const coords = series.map((pt, i) => {
+        const val = Number(pt[key]) || 0;
+        const x = padX + i * stepX;
+        const y = height - padBottom - (val / maxVal) * usableH;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+      });
+
+      let d = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 1; i < coords.length; i += 1) {
+        const prev = coords[i - 1];
+        const curr = coords[i];
+        const midX = Number(((prev.x + curr.x) / 2).toFixed(1));
+        d += ` C ${midX} ${prev.y}, ${midX} ${curr.y}, ${curr.x} ${curr.y}`;
+      }
+      return d;
+    };
+
+    const articlesPath = buildPath("articles");
+    const analysesPath = buildPath("analyses");
+
+    return `
+      <svg class="sparkline-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="Tren 7 hari artikel dan analisis dari database">
+        <line x1="${padX}" y1="${height - padBottom}" x2="${width - padX}" y2="${height - padBottom}" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"></line>
+        <path d="${articlesPath}" fill="none" stroke="#5b6bff" stroke-width="2.3" stroke-linecap="round"></path>
+        <path d="${analysesPath}" fill="none" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round" opacity="0.88"></path>
+      </svg>
+    `;
+  }
+
   function buildActivityMatrix(counts) {
     const maxVal = Math.max(1, ...counts.map((c) => c.value));
     const segmentsPerCol = 8;
@@ -583,15 +640,10 @@
         <!-- Right Dashboard Column: Quantity of Data + Rings -->
         <div class="dash-right-col">
           <div class="glass-card sparkline-card">
-            <div class="metric-card-title">Cakupan Analisis Groq</div>
+            <div class="metric-card-title">Cakupan Analisis Groq (7 Hari)</div>
             <div class="trend-pct">${analyzedRatio}%</div>
             <div class="metric-card-sub">${formatNumber(d.totalAnalyses)} dari ${formatNumber(d.totalArticles)} berita teranalisis</div>
-            <svg class="sparkline-svg" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M 4 46 C 36 42, 48 18, 84 22 C 118 26, 136 8, 174 28 C 198 40, 218 36, 236 44"
-                fill="none" stroke="#5b6bff" stroke-width="2.4" stroke-linecap="round"></path>
-              <path d="M 4 50 C 42 36, 74 30, 108 26 C 144 22, 168 38, 204 34 C 218 32, 228 40, 236 46"
-                fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" opacity="0.85"></path>
-            </svg>
+            ${buildSparklineSvg(d.dailyTrend)}
             <div class="source-table">
               ${d.sourceBreakdown
                 .map(

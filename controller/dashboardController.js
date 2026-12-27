@@ -8,6 +8,9 @@ async function getSummary(req, res, next) {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
+    const sevenDaysAgo = new Date(startOfToday);
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+
     const [
       articlesToday,
       totalArticles,
@@ -17,7 +20,9 @@ async function getSummary(req, res, next) {
       unreadBookmarks,
       totalCollections,
       totalChatSessions,
-      highImpactHighlights
+      highImpactHighlights,
+      recentArticles,
+      recentAnalyses
     ] = await Promise.all([
       db.Article.count({
         where: {
@@ -61,8 +66,56 @@ async function getSummary(req, res, next) {
         ],
         order: [["created_at", "DESC"]],
         limit: 5
+      }),
+      db.Article.findAll({
+        where: {
+          [Op.or]: [
+            { published_at: { [Op.gte]: sevenDaysAgo } },
+            { created_at: { [Op.gte]: sevenDaysAgo } }
+          ]
+        },
+        attributes: ["published_at", "createdAt"]
+      }),
+      db.Analysis.findAll({
+        where: {
+          user_id: userId,
+          created_at: { [Op.gte]: sevenDaysAgo }
+        },
+        attributes: ["createdAt"]
       })
     ]);
+
+    const formatDateKey = (dt) => {
+      const d = new Date(dt);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
+
+    const dailyMap = new Map();
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(sevenDaysAgo);
+      d.setDate(sevenDaysAgo.getDate() + i);
+      const key = formatDateKey(d);
+      dailyMap.set(key, { date: key, articles: 0, analyses: 0 });
+    }
+
+    for (const art of recentArticles) {
+      const key = formatDateKey(art.published_at || art.createdAt);
+      if (dailyMap.has(key)) {
+        dailyMap.get(key).articles += 1;
+      }
+    }
+
+    for (const an of recentAnalyses) {
+      const key = formatDateKey(an.createdAt);
+      if (dailyMap.has(key)) {
+        dailyMap.get(key).analyses += 1;
+      }
+    }
+
+    const dailyTrend = Array.from(dailyMap.values());
 
     const sentimentBreakdown = { positive: 0, neutral: 0, negative: 0 };
     const impactBreakdown = { high: 0, medium: 0, low: 0 };
@@ -110,7 +163,8 @@ async function getSummary(req, res, next) {
       sentimentBreakdown,
       impactBreakdown,
       sourceBreakdown,
-      highImpactHighlights
+      highImpactHighlights,
+      dailyTrend
     });
   } catch (err) {
     return next(err);

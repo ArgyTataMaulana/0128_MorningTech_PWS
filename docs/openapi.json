@@ -286,6 +286,18 @@
           "highImpactHighlights": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/Analysis" }
+          },
+          "dailyTrend": {
+            "type": "array",
+            "description": "Jumlah artikel dan analisis 7 hari terakhir dari PostgreSQL",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": { "type": "string", "example": "2026-12-27" },
+                "articles": { "type": "integer", "example": 14 },
+                "analyses": { "type": "integer", "example": 4 }
+              }
+            }
           }
         }
       }
