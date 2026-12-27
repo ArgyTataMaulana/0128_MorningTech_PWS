@@ -1615,39 +1615,136 @@
     }
   }
 
+  function formatInlineMarkdown(raw) {
+    let text = escapeHtml(raw);
+    // Markdown links [label](https://...)
+    text = text.replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+      '<a class="md-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+    );
+    // Inline code
+    text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
+    // Bold (**text**)
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    // Italic (*text*)
+    text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    return text;
+  }
+
+  function parseTableRow(line) {
+    const cleaned = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    return cleaned.split("|").map((cell) => cell.trim());
+  }
+
+  function isTableSeparator(line) {
+    const trimmed = line.trim();
+    return /^\|?[\s:-]+\|[\s|:-]*$/.test(trimmed) && trimmed.includes("-");
+  }
+
   function formatChatText(raw) {
-    const lines = String(raw || "").split("\n");
-    let html = "";
-    let inList = false;
+    const lines = String(raw || "").replace(/\r\n/g, "\n").split("\n");
+    const blocks = [];
+    let listType = null;
 
-    const formatInline = (text) =>
-      escapeHtml(text)
-        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/`([^`]+)`/g, "<code>$1</code>");
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
-      if (bulletMatch) {
-        if (!inList) {
-          html += "<ul>";
-          inList = true;
-        }
-        html += `<li>${formatInline(bulletMatch[1])}</li>`;
-      } else {
-        if (inList) {
-          html += "</ul>";
-          inList = false;
-        }
-        if (trimmed) {
-          html += `<div>${formatInline(trimmed)}</div>`;
-        } else {
-          html += `<div style="height:6px;"></div>`;
-        }
+    const closeList = () => {
+      if (listType) {
+        blocks.push(listType === "ol" ? "</ol>" : "</ul>");
+        listType = null;
       }
+    };
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const trimmed = lines[i].trim();
+
+      if (!trimmed) {
+        closeList();
+        continue;
+      }
+
+      // Horizontal rule (--- or ***)
+      if (/^([-*_])\1{2,}$/.test(trimmed)) {
+        closeList();
+        blocks.push('<hr class="md-hr">');
+        continue;
+      }
+
+      // Markdown table: header row + separator row
+      if (
+        trimmed.includes("|") &&
+        i + 1 < lines.length &&
+        isTableSeparator(lines[i + 1])
+      ) {
+        closeList();
+        const headers = parseTableRow(trimmed);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim().includes("|")) {
+          bodyRows.push(parseTableRow(lines[i]));
+          i += 1;
+        }
+        i -= 1;
+
+        const thead = `<thead><tr>${headers
+          .map((h) => `<th>${formatInlineMarkdown(h)}</th>`)
+          .join("")}</tr></thead>`;
+        const tbody = `<tbody>${bodyRows
+          .map(
+            (row) =>
+              `<tr>${row
+                .map((cell) => `<td>${formatInlineMarkdown(cell)}</td>`)
+                .join("")}</tr>`
+          )
+          .join("")}</tbody>`;
+        blocks.push(`<div class="md-table-wrap"><table class="md-table">${thead}${tbody}</table></div>`);
+        continue;
+      }
+
+      // Headings (# to ####)
+      const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+      if (headingMatch) {
+        closeList();
+        blocks.push(`<h4 class="md-heading">${formatInlineMarkdown(headingMatch[1])}</h4>`);
+        continue;
+      }
+
+      // Blockquote (> ...)
+      const quoteMatch = trimmed.match(/^>\s?(.*)$/);
+      if (quoteMatch) {
+        closeList();
+        blocks.push(`<blockquote class="md-quote">${formatInlineMarkdown(quoteMatch[1])}</blockquote>`);
+        continue;
+      }
+
+      // Unordered list (- , * , • )
+      const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+      if (ulMatch) {
+        if (listType !== "ul") {
+          closeList();
+          blocks.push('<ul class="md-list">');
+          listType = "ul";
+        }
+        blocks.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+        continue;
+      }
+
+      // Ordered list (1. )
+      const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+      if (olMatch) {
+        if (listType !== "ol") {
+          closeList();
+          blocks.push('<ol class="md-list">');
+          listType = "ol";
+        }
+        blocks.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+        continue;
+      }
+
+      closeList();
+      blocks.push(`<p class="md-p">${formatInlineMarkdown(trimmed)}</p>`);
     }
-    if (inList) html += "</ul>";
-    return html;
+
+    closeList();
+    return blocks.join("");
   }
 
   function buildEmptyChatMarkup() {

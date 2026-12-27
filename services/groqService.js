@@ -173,6 +173,7 @@ async function chatWithGroq({ userMessage, historyMessages = [], contextArticles
     "Jawab dalam Bahasa Indonesia yang santai, jelas, ringkas, dan editorial.",
     "Gunakan HANYA daftar berita IT terbaru dari database berikut sebagai fakta berita hari ini; jangan mengarang berita yang tidak ada di daftar.",
     "Jika pengguna bertanya istilah teknis dari berita tersebut, Anda boleh menjelaskannya secara ringkas.",
+    "Format jawaban agar sangat nyaman dibaca di panel samping yang ringkas: gunakan subjudul singkat dan poin bullet padat (1-2 kalimat per poin). Hindari tabel lebar dan emoji berlebihan kecuali pengguna memintanya.",
     "Saat merujuk artikel, sebutkan judul singkatnya agar mudah ditemukan di feed.",
     "\nDaftar Berita IT Terbaru di Database:",
     ...articleContextLines
