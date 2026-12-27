@@ -176,9 +176,9 @@
   function setDesktopCopilotOpen(isOpen) {
     document.body.classList.toggle("copilot-open", isOpen);
     localStorage.setItem(STORAGE_KEYS.copilotOpen, String(isOpen));
-    const btn = document.getElementById("copilotToggleBtn");
+    const fabBtn = document.getElementById("copilotFabBtn");
     const railBtn = document.getElementById("railCopilotBtn");
-    if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+    if (fabBtn) fabBtn.setAttribute("aria-expanded", String(isOpen));
     if (railBtn) railBtn.classList.toggle("active", isOpen);
   }
 
@@ -241,6 +241,7 @@
     if (window.innerWidth <= 1100) {
       document.getElementById("chatPanel").classList.remove("drawer-open");
       document.getElementById("drawerScrim").classList.add("hidden");
+      document.body.classList.remove("drawer-copilot-open");
     }
 
     if (viewName === "chat") {
@@ -286,11 +287,17 @@
     }
     document.getElementById("chatPanel").classList.add("drawer-open");
     document.getElementById("drawerScrim").classList.remove("hidden");
+    document.body.classList.add("drawer-copilot-open");
+    const fabBtn = document.getElementById("copilotFabBtn");
+    if (fabBtn) fabBtn.setAttribute("aria-expanded", "true");
   }
 
   function closeChatDrawer() {
     document.getElementById("chatPanel").classList.remove("drawer-open");
     document.getElementById("drawerScrim").classList.add("hidden");
+    document.body.classList.remove("drawer-copilot-open");
+    const fabBtn = document.getElementById("copilotFabBtn");
+    if (fabBtn) fabBtn.setAttribute("aria-expanded", "false");
     if (window.innerWidth > 1100) {
       setDesktopCopilotOpen(false);
     }
@@ -1873,7 +1880,7 @@
       btn.addEventListener("click", () => switchView(btn.dataset.mobileView));
     });
 
-    document.getElementById("copilotToggleBtn").addEventListener("click", toggleCopilotPane);
+    document.getElementById("copilotFabBtn").addEventListener("click", toggleCopilotPane);
     document.getElementById("railCopilotBtn").addEventListener("click", toggleCopilotPane);
     document.getElementById("closeChatDrawerBtn").addEventListener("click", closeChatDrawer);
     document.getElementById("drawerScrim").addEventListener("click", closeChatDrawer);

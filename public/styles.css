@@ -502,14 +502,57 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.copilot-toggle-btn {
+/* Floating Bottom-Right Copilot Launcher */
+.copilot-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 55;
+  height: 52px;
+  padding: 0 18px 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  color: var(--ink-strong);
+  font-size: 0.88rem;
+  font-weight: 700;
   display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-body.copilot-open .copilot-toggle-btn {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: transparent;
+.copilot-fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 16px 36px -8px rgba(91, 107, 255, 0.28);
+}
+
+.copilot-fab-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+@media (min-width: 1101px) {
+  body.copilot-open .copilot-fab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+body.drawer-copilot-open .copilot-fab {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.95);
 }
 
 .copilot-mini-ring {
@@ -2024,8 +2067,9 @@ textarea:focus {
 /* Toast */
 .toast {
   position: fixed;
-  right: 22px;
+  left: 50%;
   bottom: 24px;
+  transform: translateX(-50%);
   z-index: 120;
   background: var(--ink-strong);
   color: #ffffff;
@@ -2035,6 +2079,7 @@ textarea:focus {
   font-size: 0.83rem;
   font-weight: 500;
   max-width: min(360px, calc(100vw - 32px));
+  text-align: center;
 }
 
 html[data-theme="dark"] .toast {
@@ -2124,7 +2169,7 @@ html[data-theme="dark"] .toast {
     margin-bottom: 16px;
   }
 
-  .copilot-toggle-btn,
+  .copilot-fab,
   .copilot-close-btn,
   .composer-hint,
   .sync-pill {
@@ -2214,6 +2259,5 @@ html[data-theme="dark"] .toast {
 
   .toast {
     bottom: 84px;
-    right: 14px;
   }
 }

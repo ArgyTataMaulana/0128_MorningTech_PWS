@@ -116,10 +116,6 @@
             </svg>
             <span>Sinkronkan</span>
           </button>
-          <button type="button" class="btn-soft copilot-toggle-btn" id="copilotToggleBtn" aria-expanded="true" aria-controls="chatPanel">
-            <span class="copilot-mini-ring" aria-hidden="true"></span>
-            <span>Copilot</span>
-          </button>
           <button type="button" class="btn-primary" id="authTriggerBtn">Masuk</button>
         </div>
       </header>
@@ -432,6 +428,16 @@
       <div id="analysisModalBody"></div>
     </div>
   </div>
+
+  <!-- Floating Bottom-Right Copilot Launcher (Gemini / Copilot style) -->
+  <button type="button" class="copilot-fab" id="copilotFabBtn" aria-label="Buka MorningTech Copilot" aria-controls="chatPanel" aria-expanded="false">
+    <span class="copilot-fab-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </span>
+    <span>Copilot</span>
+  </button>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
