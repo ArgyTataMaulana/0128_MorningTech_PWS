@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-photo="arch">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MorningTech — Briefing Berita IT &amp; Asisten Groq</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+  <!-- Real photography backdrop layer (non-AI, verified Unsplash photography) -->
+  <div class="photo-backdrop" aria-hidden="true"></div>
+  <div class="photo-veil" aria-hidden="true"></div>
+
+  <!-- Top Navigation (Layer 1 of 2 allowed frosted translucent surfaces) -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <span class="brand-name">MorningTech</span>
+          <span class="brand-sub">EDISI IT 0128</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-pill active" data-view="feed">Berita</button>
+        <button type="button" class="nav-pill" data-view="dashboard">Dashboard</button>
+        <button type="button" class="nav-pill" data-view="bookmarks">Simpan</button>
+        <button type="button" class="nav-pill" data-view="sources">Sumber</button>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="icon-btn tablet-chat-trigger" id="tabletChatToggle" aria-label="Buka panel asisten Groq">
+          Asisten
+        </button>
+        <button type="button" class="icon-btn" id="photoToggleBtn" title="Ganti foto latar asli">
+          Latar 1
+        </button>
+        <button type="button" class="icon-btn" id="themeToggleBtn" title="Ubah mode terang atau gelap">
+          Gelap
+        </button>
+        <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="icon-btn docs-link">
+          API Docs
+        </a>
+        <button type="button" class="btn-solid-ink" id="authTriggerBtn">
+          Masuk
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Translucent Architectural Shell (Layer 2 of 2 frosted surfaces) -->
+  <div class="app-shell">
+    <main id="main-content" class="workspace-main">
+      <!-- Editorial Header Strip -->
+      <section class="editorial-header" aria-label="Ringkasan waktu dan sinkronisasi">
+        <div class="editorial-title-block">
+          <span class="mono-tag" id="greetingDateTag">[BRIEFING PAGI]</span>
+          <h1 id="viewHeading">Berita IT Terbaru</h1>
+          <p class="editorial-subtitle" id="viewSubtitle">
+            Kumpulan artikel teknologi terkini dari Dev.to, Hacker News, dan RSS pilihan Anda.
+          </p>
+        </div>
+        <div class="sync-cluster">
+          <div class="sync-meta">
+            <span class="mono-label">TERAKHIR UPDATE</span>
+            <span class="mono-value" id="lastSyncLabel">Memeriksa...</span>
+          </div>
+          <button type="button" class="btn-accent" id="syncNowBtn">
+            Sinkronkan Berita
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 1: FEED BERITA -->
+      <section id="view-feed" class="view-section active" aria-labelledby="viewHeading">
+        <div class="toolbar">
+          <form class="search-form" id="articleSearchForm">
+            <label for="articleSearchInput" class="sr-only">Cari berita IT</label>
+            <input
+              type="search"
+              id="articleSearchInput"
+              placeholder="Cari topik, judul, atau penulis..."
+              autocomplete="off"
+            >
+            <select id="articleSourceFilter" aria-label="Filter sumber berita">
+              <option value="">Semua Sumber</option>
+            </select>
+            <button type="submit" class="btn-outline">Cari</button>
+          </form>
+        </div>
+
+        <div id="articleStatusBanner" class="status-banner hidden" role="status"></div>
+        <div id="articlesList" class="articles-list" aria-live="polite"></div>
+
+        <div class="pagination-bar" id="articlePagination">
+          <button type="button" class="btn-outline" id="prevPageBtn" disabled>Sebelumnya</button>
+          <span class="mono-value" id="pageIndicator">Hal. 1 / 1</span>
+          <button type="button" class="btn-outline" id="nextPageBtn" disabled>Berikutnya</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MORNING OVERVIEW DASHBOARD -->
+      <section id="view-dashboard" class="view-section" aria-label="Dashboard ringkasan pagi">
+        <div id="dashboardContent"></div>
+      </section>
+
+      <!-- VIEW 3: BOOKMARKS & COLLECTIONS -->
+      <section id="view-bookmarks" class="view-section" aria-label="Daftar simpanan dan koleksi">
+        <div id="bookmarksContent"></div>
+      </section>
+
+      <!-- VIEW 4: SOURCES -->
+      <section id="view-sources" class="view-section" aria-label="Sumber berita dan RSS kustom">
+        <div id="sourcesContent"></div>
+      </section>
+
+      <footer class="workspace-footer">
+        <span class="mono-label">MORNINGTECH · 0128_MORNINGTECH_PWS</span>
+        <div class="footer-links">
+          <a href="/api-docs" target="_blank" rel="noopener noreferrer">Swagger UI</a>
+          <a href="/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI JSON</a>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Backdrop for Tablet Drawer -->
+    <div class="drawer-scrim hidden" id="drawerScrim" aria-hidden="true"></div>
+
+    <!-- Right Column (Desktop) / Slide-Over Drawer (Tablet) / Dedicated Tab (Phone): GROQ CHATBOT -->
+    <aside class="chat-panel" id="chatPanel" aria-label="Asisten Groq Berita IT">
+      <div class="chat-header">
+        <div>
+          <span class="mono-tag">[ASISTEN GROQ]</span>
+          <h2 class="chat-title">Diskusi Briefing Pagi</h2>
+        </div>
+        <div class="chat-header-actions">
+          <button type="button" class="btn-outline btn-sm" id="newChatBtn">Sesi Baru</button>
+          <button type="button" class="icon-btn btn-sm drawer-close-btn" id="closeChatDrawerBtn" aria-label="Tutup panel asisten">Tutup</button>
+        </div>
+      </div>
+
+      <div class="chat-session-bar">
+        <label for="chatSessionSelect" class="sr-only">Pilih sesi obrolan</label>
+        <select id="chatSessionSelect" aria-label="Daftar sesi obrolan">
+          <option value="">Sesi obrolan belum tersedia</option>
+        </select>
+        <button type="button" class="btn-outline btn-sm" id="renameChatBtn" title="Ganti judul sesi">Ubah</button>
+        <button type="button" class="btn-outline btn-sm btn-danger-text" id="deleteChatBtn" title="Hapus sesi">Hapus</button>
+      </div>
+
+      <div class="chat-search-row">
+        <label for="chatSearchInput" class="sr-only">Cari riwayat sesi chat</label>
+        <input type="search" id="chatSearchInput" placeholder="Cari riwayat sesi chat...">
+      </div>
+
+      <div id="chatContextBar" class="chat-context-bar hidden">
+        <span id="chatContextText"></span>
+        <button type="button" class="btn-link" id="clearChatContextBtn">Lepas</button>
+      </div>
+
+      <div class="chat-messages" id="chatMessages" aria-live="polite">
+        <div class="chat-empty-state" id="chatEmptyState">
+          <p class="chat-empty-heading">Mulai baca singkat pagi ini</p>
+          <p class="chat-empty-desc">
+            Tanyakan ringkasan berita terbaru, penjelasan istilah teknis, atau topik yang sedang ramai di database hari ini.
+          </p>
+          <div class="quick-prompts">
+            <button type="button" class="quick-prompt-btn" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
+              Rangkum 3 berita IT paling menarik pagi ini
+            </button>
+            <button type="button" class="quick-prompt-btn" data-prompt="Topik AI atau pengembangan web apa yang paling menonjol dari berita terbaru?">
+              Topik AI dan web dev apa yang menonjol hari ini?
+            </button>
+            <button type="button" class="quick-prompt-btn" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
+              Pilih 2 artikel paling relevan untuk dibaca 5 menit
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form class="chat-composer" id="chatComposerForm">
+        <label for="chatInput" class="sr-only">Tulis pertanyaan untuk asisten Groq</label>
+        <textarea
+          id="chatInput"
+          rows="2"
+          placeholder="Tanya ringkasan berita atau istilah teknis..."
+          required
+        ></textarea>
+        <button type="submit" class="btn-accent" id="chatSendBtn">Kirim</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Phone Bottom Navigation (< 700px) -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi seluler">
+    <button type="button" class="mobile-nav-btn active" data-mobile-view="feed">Berita</button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="dashboard">Dashboard</button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="chat">Asisten</button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="bookmarks">Simpan</button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="sources">Sumber</button>
+  </nav>
+
+  <!-- Modal: Auth (Login / Register) -->
+  <div class="modal-overlay hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="mono-tag">[AKUN PENGGUNA]</span>
+          <h2 id="authModalTitle">Masuk ke MorningTech</h2>
+        </div>
+        <button type="button" class="icon-btn btn-sm" data-close-modal="authModal" aria-label="Tutup dialog akun">Tutup</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login" role="tab" aria-selected="true">Masuk</button>
+        <button type="button" class="auth-tab" data-auth-mode="register" role="tab" aria-selected="false">Daftar</button>
+      </div>
+
+      <form id="authForm" class="stack-form">
+        <div class="field-group hidden" id="authNameGroup">
+          <label for="authName">Nama Lengkap</label>
+          <input type="text" id="authName" placeholder="Contoh: Argy">
+        </div>
+        <div class="field-group">
+          <label for="authEmail">Email</label>
+          <input type="email" id="authEmail" placeholder="nama@email.com" required>
+        </div>
+        <div class="field-group">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" placeholder="Minimal 6 karakter" minlength="6" required>
+        </div>
+        <p class="form-error hidden" id="authError"></p>
+        <button type="submit" class="btn-solid-ink full-width" id="authSubmitBtn">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bookmark Save -->
+  <div class="modal-overlay hidden" id="bookmarkModal" role="dialog" aria-modal="true" aria-labelledby="bookmarkModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="mono-tag">[SIMPAN ARTIKEL]</span>
+          <h2 id="bookmarkModalTitle">Simpan ke Daftar Bacaan</h2>
+        </div>
+        <button type="button" class="icon-btn btn-sm" data-close-modal="bookmarkModal" aria-label="Tutup dialog simpan">Tutup</button>
+      </div>
+      <form id="bookmarkForm" class="stack-form">
+        <input type="hidden" id="bookmarkArticleId">
+        <p class="modal-article-preview" id="bookmarkArticleTitle"></p>
+        <div class="field-group">
+          <label for="bookmarkCollectionSelect">Folder Koleksi (Opsional)</label>
+          <select id="bookmarkCollectionSelect">
+            <option value="">Tanpa Koleksi</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="bookmarkNoteInput">Catatan Singkat (Opsional)</label>
+          <textarea id="bookmarkNoteInput" rows="3" placeholder="Misal: Baca ulang bagian arsitektur database"></textarea>
+        </div>
+        <p class="form-error hidden" id="bookmarkError"></p>
+        <button type="submit" class="btn-accent full-width">Simpan Bookmark</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Analysis Detail & Personal Note -->
+  <div class="modal-overlay hidden" id="analysisModal" role="dialog" aria-modal="true" aria-labelledby="analysisModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <span class="mono-tag">[ANALISIS GROQ]</span>
+          <h2 id="analysisModalTitle">Hasil Analisis Artikel</h2>
+        </div>
+        <button type="button" class="icon-btn btn-sm" data-close-modal="analysisModal" aria-label="Tutup dialog analisis">Tutup</button>
+      </div>
+      <div id="analysisModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
