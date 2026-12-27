@@ -43,7 +43,7 @@ module.exports = (sequelize, DataTypes) => {
       model_used: {
         type: DataTypes.STRING(100),
         allowNull: false,
-        defaultValue: "llama-3.1-8b-instant"
+        defaultValue: "openai/gpt-oss-20b"
       }
     },
     {

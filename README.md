@@ -25,7 +25,7 @@ Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpu
 - **Runtime & Framework**: Node.js, Express.js 5
 - **Database & ORM**: PostgreSQL (Supabase) + Sequelize ORM (9 tabel, relasi 1:N dan M:N)
 - **Security**: `bcrypt`, `jsonwebtoken` (Access + Refresh Token), `authMiddleware`, `roleMiddleware`, `errorHandler`
-- **External APIs**: Dev.to API, Hacker News Firebase API, RSS/Atom Feed Parser, Groq API (`llama-3.1-8b-instant`)
+- **External APIs**: Dev.to API, Hacker News Firebase API, RSS/Atom Feed Parser, Groq API (`openai/gpt-oss-20b`)
 - **Documentation & Testing**: OpenAPI 3.0.3, Swagger UI CDN, Node.js native test runner (`node --test`)
 
 ```text
@@ -88,7 +88,7 @@ Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpu
    - `POSTGRES_URL`
    - `JWT_SECRET`, `JWT_EXPIRES=15m`
    - `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES=7d`
-   - `GROQ_API_KEY`, `GROQ_MODEL=llama-3.1-8b-instant`
+   - `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-20b`
    - `CRON_SECRET`
    - `SYNC_INTERVAL_HOURS=2`
 4. Deploy. Akses `https://<domain-vercel>/` untuk UI & Chatbot, dan `https://<domain-vercel>/api-docs` untuk Swagger UI.

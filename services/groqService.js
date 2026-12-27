@@ -1,5 +1,5 @@
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "llama-3.1-8b-instant";
+const DEFAULT_MODEL = "openai/gpt-oss-20b";
 const GROQ_TIMEOUT_MS = 9000;
 
 function createServiceError(statusCode, message) {
@@ -16,7 +16,7 @@ function stripCodeFences(text) {
     .trim();
 }
 
-async function callGroqChat(messages, { temperature = 0.3, maxTokens = 900, jsonMode = false } = {}) {
+async function callGroqChat(messages, { temperature = 0.3, maxTokens = 1400, jsonMode = false } = {}) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     throw createServiceError(
@@ -32,6 +32,10 @@ async function callGroqChat(messages, { temperature = 0.3, maxTokens = 900, json
     temperature,
     max_tokens: maxTokens
   };
+
+  if (model.startsWith("openai/gpt-oss")) {
+    body.reasoning_effort = "low";
+  }
 
   if (jsonMode) {
     body.response_format = { type: "json_object" };
@@ -106,7 +110,7 @@ async function analyzeArticleWithGroq(article) {
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt }
     ],
-    { temperature: 0.2, maxTokens: 600, jsonMode: true }
+    { temperature: 0.2, maxTokens: 1400, jsonMode: true }
   );
 
   let parsed;
@@ -187,7 +191,7 @@ async function chatWithGroq({ userMessage, historyMessages = [], contextArticles
 
   const { content, model } = await callGroqChat(messages, {
     temperature: 0.4,
-    maxTokens: 900
+    maxTokens: 1600
   });
 
   const lowerReply = content.toLowerCase();
