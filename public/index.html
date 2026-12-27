@@ -62,7 +62,7 @@
           <circle cx="5" cy="19" r="1.5"></circle>
         </svg>
       </button>
-      <button type="button" class="rail-item" id="railCopilotBtn" title="Buka / Tutup Copilot" aria-label="Buka atau tutup MorningTech Copilot">
+      <button type="button" class="rail-item" id="railCopilotBtn" title="Buka / Tutup Asisten" aria-label="Buka atau tutup Asisten MorningTech">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         </svg>
@@ -181,13 +181,13 @@
     <!-- Scrim for Tablet Drawer -->
     <div class="drawer-scrim hidden" id="drawerScrim" aria-hidden="true"></div>
 
-    <!-- Right Panel: POWERPOINT COPILOT-STYLE GROQ SIDE PANE -->
-    <aside class="chat-panel copilot-pane" id="chatPanel" aria-label="MorningTech Copilot Groq">
+    <!-- Right Panel: Collapsible Groq Assistant Side Pane -->
+    <aside class="chat-panel copilot-pane" id="chatPanel" aria-label="Asisten MorningTech Groq">
       <div class="chat-header">
         <div class="chat-header-title">
           <span class="copilot-emblem" aria-hidden="true"></span>
           <div>
-            <h2 class="chat-title">Copilot</h2>
+            <h2 class="chat-title">Asisten</h2>
             <span class="chat-subtitle">MorningTech · Groq</span>
           </div>
         </div>
@@ -204,7 +204,7 @@
               <polyline points="12 7 12 12 15 14"></polyline>
             </svg>
           </button>
-          <button type="button" class="icon-chip copilot-close-btn" id="closeChatDrawerBtn" title="Sembunyikan Copilot" aria-label="Sembunyikan panel Copilot">
+          <button type="button" class="icon-chip copilot-close-btn" id="closeChatDrawerBtn" title="Sembunyikan Asisten" aria-label="Sembunyikan panel Asisten">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -257,9 +257,9 @@
         </button>
       </div>
 
-      <!-- Copilot 2-Row Elevated Composer -->
+      <!-- 2-Row Elevated Composer -->
       <form class="chat-composer" id="chatComposerForm">
-        <label for="chatInput" class="sr-only">Tulis pertanyaan untuk Copilot</label>
+        <label for="chatInput" class="sr-only">Tulis pertanyaan untuk Asisten</label>
         <textarea
           id="chatInput"
           rows="1"
@@ -429,14 +429,14 @@
     </div>
   </div>
 
-  <!-- Floating Bottom-Right Copilot Launcher (Gemini / Copilot style) -->
-  <button type="button" class="copilot-fab" id="copilotFabBtn" aria-label="Buka MorningTech Copilot" aria-controls="chatPanel" aria-expanded="false">
+  <!-- Floating Bottom-Right Assistant Launcher -->
+  <button type="button" class="copilot-fab" id="copilotFabBtn" aria-label="Buka Asisten MorningTech" aria-controls="chatPanel" aria-expanded="false">
     <span class="copilot-fab-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
       </svg>
     </span>
-    <span>Copilot</span>
+    <span>Asisten</span>
   </button>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>

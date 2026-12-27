@@ -1757,7 +1757,7 @@
             <div class="msg-copilot-head">
               <span class="msg-copilot-brand">
                 <span class="copilot-mini-ring" aria-hidden="true"></span>
-                <span>Copilot</span>
+                <span>MorningTech AI</span>
               </span>
               <button type="button" class="msg-copy-btn" data-copy-idx="${idx}">Salin</button>
             </div>
@@ -1771,7 +1771,7 @@
 
     if (state.chatThinking) {
       html += `
-        <div class="copilot-thinking" aria-label="Copilot sedang menyusun jawaban">
+        <div class="copilot-thinking" aria-label="Asisten sedang menyusun jawaban">
           <div class="thinking-label">
             <span class="copilot-mini-ring" aria-hidden="true"></span>
             <span>Membaca berita IT terbaru...</span>
@@ -1800,7 +1800,7 @@
 
   async function sendChatPrompt(text) {
     if (!state.user) {
-      showToast("Masuk terlebih dahulu untuk menggunakan Copilot.");
+      showToast("Masuk terlebih dahulu untuk menggunakan Asisten.");
       setAuthMode("login");
       openModal("authModal");
       return;
@@ -2060,7 +2060,7 @@
         if (msg && navigator.clipboard) {
           try {
             await navigator.clipboard.writeText(msg.content);
-            showToast("Jawaban Copilot disalin.");
+            showToast("Jawaban asisten disalin.");
           } catch (err) {
             showToast("Gagal menyalin teks.");
           }
