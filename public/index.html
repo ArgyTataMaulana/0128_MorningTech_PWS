@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MorningTech — Briefing Berita IT &amp; Asisten Groq</title>
+  <title>MorningTech — Dashboard Berita IT &amp; Asisten Groq</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,116 +12,158 @@
 <body>
   <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
 
-  <!-- Real photography backdrop layer (non-AI, verified Unsplash photography) -->
+  <!-- High-key luminous real photography backdrop (non-AI Unsplash architecture) -->
   <div class="photo-backdrop" aria-hidden="true"></div>
-  <div class="photo-veil" aria-hidden="true"></div>
+  <div class="ambient-veil" aria-hidden="true"></div>
 
-  <!-- Top Navigation (Layer 1 of 2 allowed frosted translucent surfaces) -->
-  <header class="top-bar">
-    <div class="top-bar-inner">
-      <div class="brand-group">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <div class="brand-text">
-          <span class="brand-name">MorningTech</span>
-          <span class="brand-sub">EDISI IT 0128</span>
-        </div>
-      </div>
-
-      <nav class="desktop-nav" aria-label="Navigasi utama">
-        <button type="button" class="nav-pill active" data-view="feed">Berita</button>
-        <button type="button" class="nav-pill" data-view="dashboard">Dashboard</button>
-        <button type="button" class="nav-pill" data-view="bookmarks">Simpan</button>
-        <button type="button" class="nav-pill" data-view="sources">Sumber</button>
-      </nav>
-
-      <div class="top-actions">
-        <button type="button" class="icon-btn tablet-chat-trigger" id="tabletChatToggle" aria-label="Buka panel asisten Groq">
-          Asisten
-        </button>
-        <button type="button" class="icon-btn" id="photoToggleBtn" title="Ganti foto latar asli">
-          Latar 1
-        </button>
-        <button type="button" class="icon-btn" id="themeToggleBtn" title="Ubah mode terang atau gelap">
-          Gelap
-        </button>
-        <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="icon-btn docs-link">
-          API Docs
-        </a>
-        <button type="button" class="btn-solid-ink" id="authTriggerBtn">
-          Masuk
-        </button>
-      </div>
+  <!-- Slim Left Icon Rail (Desktop & Tablet) -->
+  <aside class="icon-rail" aria-label="Navigasi samping">
+    <div class="rail-top">
+      <button type="button" class="brand-ring-btn" data-view="dashboard" title="MorningTech — Ringkasan Pagi" aria-label="MorningTech Beranda">
+        <span class="brand-ring" aria-hidden="true"></span>
+      </button>
     </div>
-  </header>
 
-  <!-- Main Translucent Architectural Shell (Layer 2 of 2 frosted surfaces) -->
-  <div class="app-shell">
-    <main id="main-content" class="workspace-main">
-      <!-- Editorial Header Strip -->
-      <section class="editorial-header" aria-label="Ringkasan waktu dan sinkronisasi">
-        <div class="editorial-title-block">
-          <span class="mono-tag" id="greetingDateTag">[BRIEFING PAGI]</span>
-          <h1 id="viewHeading">Berita IT Terbaru</h1>
-          <p class="editorial-subtitle" id="viewSubtitle">
-            Berita teknologi pilihan pagi ini dari Dev.to, Hacker News, dan RSS.
-          </p>
+    <nav class="rail-nav" aria-label="Menu utama">
+      <button type="button" class="rail-item active" data-view="dashboard" title="Dashboard Pagi" aria-label="Dashboard Pagi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </button>
+      <button type="button" class="rail-item" data-view="feed" title="Berita IT Terbaru" aria-label="Berita IT Terbaru">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M3.6 9h16.8"></path>
+          <path d="M3.6 15h16.8"></path>
+          <path d="M12 3a13.5 13.5 0 0 0 0 18"></path>
+          <path d="M12 3a13.5 13.5 0 0 1 0 18"></path>
+        </svg>
+      </button>
+      <button type="button" class="rail-item" data-view="bookmarks" title="Simpanan & Koleksi" aria-label="Simpanan dan Koleksi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
+        </svg>
+      </button>
+      <button type="button" class="rail-item" data-view="sources" title="Sumber & RSS Feed" aria-label="Sumber dan RSS Feed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 11a9 9 0 0 1 9 9"></path>
+          <path d="M4 4a16 16 0 0 1 16 16"></path>
+          <circle cx="5" cy="19" r="1.5"></circle>
+        </svg>
+      </button>
+      <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="rail-item" title="Swagger API Docs" aria-label="Buka Swagger API Docs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+      </a>
+    </nav>
+
+    <div class="rail-bottom">
+      <button type="button" class="rail-item" id="photoToggleBtn" title="Ganti foto latar asli (Latar 1 / 2)" aria-label="Ganti foto latar asli">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+          <circle cx="8.5" cy="10" r="1.5"></circle>
+          <path d="M21 15l-5-5-9 9"></path>
+        </svg>
+      </button>
+      <button type="button" class="rail-item" id="themeToggleBtn" title="Ubah mode terang / gelap" aria-label="Ubah mode terang atau gelap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+        </svg>
+      </button>
+      <button type="button" class="rail-avatar-btn" id="railAuthBtn" title="Masuk / Profil Akun" aria-label="Akun pengguna">
+        <span id="railAvatarInitial">MT</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace + Right Groq Chatbot Panel -->
+  <div class="app-frame">
+    <main id="main-content" class="main-canvas">
+      <!-- Clean Top Utility Header -->
+      <header class="canvas-topbar">
+        <div class="topbar-title-group">
+          <span class="topbar-eyebrow" id="greetingDateTag">MORNINGTECH · 0128</span>
+          <h1 class="topbar-heading" id="viewHeading">Statistik Pagi</h1>
         </div>
-        <div class="sync-cluster">
-          <div class="sync-meta">
-            <span class="mono-label">TERAKHIR UPDATE</span>
-            <span class="mono-value" id="lastSyncLabel">Memeriksa...</span>
+
+        <div class="topbar-controls">
+          <div class="sync-pill" title="Waktu sinkronisasi berita terakhir">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="lastSyncLabel">Memeriksa...</span>
           </div>
-          <button type="button" class="btn-accent" id="syncNowBtn">
-            Sinkronkan Berita
+          <button type="button" class="btn-soft" id="syncNowBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>Sinkronkan</span>
           </button>
+          <button type="button" class="btn-soft tablet-chat-trigger" id="tabletChatToggle">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Asisten</span>
+          </button>
+          <button type="button" class="btn-primary" id="authTriggerBtn">Masuk</button>
         </div>
-      </section>
+      </header>
 
-      <!-- VIEW 1: FEED BERITA -->
-      <section id="view-feed" class="view-section active" aria-labelledby="viewHeading">
-        <div class="toolbar">
-          <form class="search-form" id="articleSearchForm">
-            <label for="articleSearchInput" class="sr-only">Cari berita IT</label>
-            <input
-              type="search"
-              id="articleSearchInput"
-              placeholder="Cari topik, judul, atau penulis..."
-              autocomplete="off"
-            >
-            <select id="articleSourceFilter" aria-label="Filter sumber berita">
-              <option value="">Semua Sumber</option>
-            </select>
-            <button type="submit" class="btn-outline">Cari</button>
-          </form>
-        </div>
-
-        <div id="articleStatusBanner" class="status-banner hidden" role="status"></div>
-        <div id="articlesList" class="articles-list" aria-live="polite"></div>
-
-        <div class="pagination-bar" id="articlePagination">
-          <button type="button" class="btn-outline" id="prevPageBtn" disabled>Sebelumnya</button>
-          <span class="mono-value" id="pageIndicator">Hal. 1 / 1</span>
-          <button type="button" class="btn-outline" id="nextPageBtn" disabled>Berikutnya</button>
-        </div>
-      </section>
-
-      <!-- VIEW 2: MORNING OVERVIEW DASHBOARD -->
-      <section id="view-dashboard" class="view-section" aria-label="Dashboard ringkasan pagi">
+      <!-- VIEW 1 (DEFAULT): EXECUTIVE MORNING DASHBOARD -->
+      <section id="view-dashboard" class="view-section active" aria-label="Dashboard ringkasan pagi">
         <div id="dashboardContent"></div>
       </section>
 
+      <!-- VIEW 2: FEED BERITA IT -->
+      <section id="view-feed" class="view-section" aria-label="Berita IT terbaru">
+        <div class="glass-card toolbar-card">
+          <form class="search-form" id="articleSearchForm">
+            <div class="input-icon-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <label for="articleSearchInput" class="sr-only">Cari berita IT</label>
+              <input
+                type="search"
+                id="articleSearchInput"
+                placeholder="Cari judul, topik, atau penulis berita IT..."
+                autocomplete="off"
+              >
+            </div>
+            <select id="articleSourceFilter" aria-label="Filter sumber berita">
+              <option value="">Semua Sumber</option>
+            </select>
+            <button type="submit" class="btn-primary">Cari</button>
+          </form>
+        </div>
+
+        <div id="articleStatusBanner" class="notice-bar hidden" role="status"></div>
+        <div id="articlesList" class="articles-grid" aria-live="polite"></div>
+
+        <div class="pagination-bar" id="articlePagination">
+          <button type="button" class="btn-soft" id="prevPageBtn" disabled>Sebelumnya</button>
+          <span class="mono-meta" id="pageIndicator">Hal. 1 / 1</span>
+          <button type="button" class="btn-soft" id="nextPageBtn" disabled>Berikutnya</button>
+        </div>
+      </section>
+
       <!-- VIEW 3: BOOKMARKS & COLLECTIONS -->
-      <section id="view-bookmarks" class="view-section" aria-label="Daftar simpanan dan koleksi">
+      <section id="view-bookmarks" class="view-section" aria-label="Simpanan dan koleksi">
         <div id="bookmarksContent"></div>
       </section>
 
-      <!-- VIEW 4: SOURCES -->
-      <section id="view-sources" class="view-section" aria-label="Sumber berita dan RSS kustom">
+      <!-- VIEW 4: SOURCES & RSS -->
+      <section id="view-sources" class="view-section" aria-label="Sumber berita dan RSS">
         <div id="sourcesContent"></div>
       </section>
 
-      <footer class="workspace-footer">
-        <span class="mono-label">MORNINGTECH · 0128_MORNINGTECH_PWS</span>
+      <footer class="canvas-footer">
+        <span class="mono-meta">MorningTech · 0128_MorningTech_PWS</span>
         <div class="footer-links">
           <a href="/api-docs" target="_blank" rel="noopener noreferrer">Swagger UI</a>
           <a href="/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI JSON</a>
@@ -129,46 +171,71 @@
       </footer>
     </main>
 
-    <!-- Backdrop for Tablet Drawer -->
+    <!-- Scrim for Tablet Drawer -->
     <div class="drawer-scrim hidden" id="drawerScrim" aria-hidden="true"></div>
 
-    <!-- Right Column (Desktop) / Slide-Over Drawer (Tablet) / Dedicated Tab (Phone): GROQ CHATBOT -->
+    <!-- Right Panel: GROQ CHATBOT -->
     <aside class="chat-panel" id="chatPanel" aria-label="Asisten Groq Berita IT">
       <div class="chat-header">
-        <div>
-          <span class="mono-tag">[ASISTEN GROQ]</span>
-          <h2 class="chat-title">Diskusi Briefing Pagi</h2>
+        <div class="chat-header-title">
+          <span class="chat-status-dot" aria-hidden="true"></span>
+          <div>
+            <h2 class="chat-title">Asisten Groq</h2>
+            <span class="chat-subtitle">Konteks berita IT hari ini</span>
+          </div>
         </div>
         <div class="chat-header-actions">
-          <button type="button" class="btn-outline btn-sm" id="newChatBtn">Sesi Baru</button>
-          <button type="button" class="icon-btn btn-sm drawer-close-btn" id="closeChatDrawerBtn" aria-label="Tutup panel asisten">Tutup</button>
+          <button type="button" class="icon-chip" id="newChatBtn" title="Buat sesi obrolan baru" aria-label="Sesi baru">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button type="button" class="icon-chip drawer-close-btn" id="closeChatDrawerBtn" title="Tutup panel asisten" aria-label="Tutup panel asisten">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="chat-session-bar">
+      <div class="chat-session-controls">
         <label for="chatSessionSelect" class="sr-only">Pilih sesi obrolan</label>
         <select id="chatSessionSelect" aria-label="Daftar sesi obrolan">
           <option value="">Sesi obrolan belum tersedia</option>
         </select>
-        <button type="button" class="btn-outline btn-sm" id="renameChatBtn" title="Ganti judul sesi">Ubah</button>
-        <button type="button" class="btn-outline btn-sm btn-danger-text" id="deleteChatBtn" title="Hapus sesi">Hapus</button>
+        <button type="button" class="icon-chip" id="renameChatBtn" title="Ubah judul sesi" aria-label="Ubah judul sesi">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-chip danger" id="deleteChatBtn" title="Hapus sesi" aria-label="Hapus sesi">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+        </button>
       </div>
 
-      <div class="chat-search-row">
+      <div class="chat-search-wrap">
         <label for="chatSearchInput" class="sr-only">Cari riwayat sesi chat</label>
-        <input type="search" id="chatSearchInput" placeholder="Cari riwayat sesi chat...">
+        <input type="search" id="chatSearchInput" placeholder="Cari riwayat sesi...">
       </div>
 
       <div id="chatContextBar" class="chat-context-bar hidden">
         <span id="chatContextText"></span>
-        <button type="button" class="btn-link" id="clearChatContextBtn">Lepas</button>
+        <button type="button" class="btn-text" id="clearChatContextBtn">Lepas</button>
       </div>
 
       <div class="chat-messages" id="chatMessages" aria-live="polite">
         <div class="chat-empty-state" id="chatEmptyState">
-          <p class="chat-empty-heading">Mulai baca singkat pagi ini</p>
+          <p class="chat-empty-heading">Briefing singkat pagi ini</p>
           <p class="chat-empty-desc">
-            Tanyakan ringkasan berita terbaru, penjelasan istilah teknis, atau topik yang sedang ramai di database hari ini.
+            Tanyakan rangkuman berita terbaru, tren teknologi, atau penjelasan istilah teknis dari feed database Anda.
           </p>
           <div class="quick-prompts">
             <button type="button" class="quick-prompt-btn" data-prompt="Rangkum 3 berita IT paling menarik pagi ini dalam poin singkat.">
@@ -178,7 +245,7 @@
               Topik AI dan web dev apa yang menonjol hari ini?
             </button>
             <button type="button" class="quick-prompt-btn" data-prompt="Saya punya waktu 5 menit. Pilih 2 artikel paling relevan untuk mahasiswa software engineering.">
-              Pilih 2 artikel paling relevan untuk dibaca 5 menit
+              Pilih 2 artikel terbaik untuk dibaca 5 menit
             </button>
           </div>
         </div>
@@ -188,33 +255,75 @@
         <label for="chatInput" class="sr-only">Tulis pertanyaan untuk asisten Groq</label>
         <textarea
           id="chatInput"
-          rows="2"
-          placeholder="Tanya ringkasan berita atau istilah teknis..."
+          rows="1"
+          placeholder="Tanya ringkasan berita..."
           required
         ></textarea>
-        <button type="submit" class="btn-accent" id="chatSendBtn">Kirim</button>
+        <button type="submit" class="btn-send" id="chatSendBtn" aria-label="Kirim pesan">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
       </form>
     </aside>
   </div>
 
   <!-- Phone Bottom Navigation (< 700px) -->
   <nav class="mobile-bottom-nav" aria-label="Navigasi seluler">
-    <button type="button" class="mobile-nav-btn active" data-mobile-view="feed">Berita</button>
-    <button type="button" class="mobile-nav-btn" data-mobile-view="dashboard">Dashboard</button>
-    <button type="button" class="mobile-nav-btn" data-mobile-view="chat">Asisten</button>
-    <button type="button" class="mobile-nav-btn" data-mobile-view="bookmarks">Simpan</button>
-    <button type="button" class="mobile-nav-btn" data-mobile-view="sources">Sumber</button>
+    <button type="button" class="mobile-nav-btn active" data-mobile-view="dashboard">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span>Ringkas</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="feed">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M3.6 9h16.8"></path>
+        <path d="M3.6 15h16.8"></path>
+      </svg>
+      <span>Berita</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="chat">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Asisten</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="bookmarks">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"></path>
+      </svg>
+      <span>Simpan</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-view="sources">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 11a9 9 0 0 1 9 9"></path>
+        <path d="M4 4a16 16 0 0 1 16 16"></path>
+        <circle cx="5" cy="19" r="1.5"></circle>
+      </svg>
+      <span>Sumber</span>
+    </button>
   </nav>
 
-  <!-- Modal: Auth (Login / Register) -->
+  <!-- Modal: Auth -->
   <div class="modal-overlay hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <span class="mono-tag">[AKUN PENGGUNA]</span>
+          <span class="topbar-eyebrow">AKUN PENGGUNA</span>
           <h2 id="authModalTitle">Masuk ke MorningTech</h2>
         </div>
-        <button type="button" class="icon-btn btn-sm" data-close-modal="authModal" aria-label="Tutup dialog akun">Tutup</button>
+        <button type="button" class="icon-chip" data-close-modal="authModal" aria-label="Tutup dialog akun">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
 
       <div class="auth-tabs" role="tablist">
@@ -236,20 +345,25 @@
           <input type="password" id="authPassword" placeholder="Minimal 6 karakter" minlength="6" required>
         </div>
         <p class="form-error hidden" id="authError"></p>
-        <button type="submit" class="btn-solid-ink full-width" id="authSubmitBtn">Masuk</button>
+        <button type="submit" class="btn-primary full-width" id="authSubmitBtn">Masuk</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Bookmark Save -->
+  <!-- Modal: Bookmark -->
   <div class="modal-overlay hidden" id="bookmarkModal" role="dialog" aria-modal="true" aria-labelledby="bookmarkModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <span class="mono-tag">[SIMPAN ARTIKEL]</span>
-          <h2 id="bookmarkModalTitle">Simpan ke Daftar Bacaan</h2>
+          <span class="topbar-eyebrow">SIMPAN ARTIKEL</span>
+          <h2 id="bookmarkModalTitle">Daftar Bacaan</h2>
         </div>
-        <button type="button" class="icon-btn btn-sm" data-close-modal="bookmarkModal" aria-label="Tutup dialog simpan">Tutup</button>
+        <button type="button" class="icon-chip" data-close-modal="bookmarkModal" aria-label="Tutup dialog simpan">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
       <form id="bookmarkForm" class="stack-form">
         <input type="hidden" id="bookmarkArticleId">
@@ -262,29 +376,33 @@
         </div>
         <div class="field-group">
           <label for="bookmarkNoteInput">Catatan Singkat (Opsional)</label>
-          <textarea id="bookmarkNoteInput" rows="3" placeholder="Misal: Baca ulang bagian arsitektur database"></textarea>
+          <textarea id="bookmarkNoteInput" rows="3" placeholder="Tulis catatan pribadi untuk artikel ini..."></textarea>
         </div>
         <p class="form-error hidden" id="bookmarkError"></p>
-        <button type="submit" class="btn-accent full-width">Simpan Bookmark</button>
+        <button type="submit" class="btn-primary full-width">Simpan Bookmark</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Analysis Detail & Personal Note -->
+  <!-- Modal: Analysis Detail -->
   <div class="modal-overlay hidden" id="analysisModal" role="dialog" aria-modal="true" aria-labelledby="analysisModalTitle">
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
-          <span class="mono-tag">[ANALISIS GROQ]</span>
-          <h2 id="analysisModalTitle">Hasil Analisis Artikel</h2>
+          <span class="topbar-eyebrow">ANALISIS GROQ</span>
+          <h2 id="analysisModalTitle">Ringkasan &amp; Dampak Artikel</h2>
         </div>
-        <button type="button" class="icon-btn btn-sm" data-close-modal="analysisModal" aria-label="Tutup dialog analisis">Tutup</button>
+        <button type="button" class="icon-chip" data-close-modal="analysisModal" aria-label="Tutup dialog analisis">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
       <div id="analysisModalBody"></div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/app.js" defer></script>
