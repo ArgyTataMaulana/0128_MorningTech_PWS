@@ -19,10 +19,10 @@ Dokumen arah visual ini disusun berdasarkan arahan pengguna, referensi visual ya
   - Menggunakan 2 foto asli resolusi tinggi dari Unsplash (pengguna dapat beralih kapan saja):
     1. *Sunlit Architectural Interior* (`photo-1767530311849-10d89a7d24e9`) — cahaya pagi hangat menyinari ruang arsitektur minimalis.
     2. *Morning Window Shadows* (`photo-1773625680521-24296b61ba25`) — bayangan garis jendela pagi di meja kerja minimalis.
-  - **Alasan**: Menghadirkan nuansa pagi yang harmonis dan organik sesuai permintaan pengguna (*"transparan dan background visual gambar asli bukan ai"*), dilapisi *atmospheric veil* tipis agar kontras teks tetap tajam.
-- **Restrained Translucency (`R-10`)**:
-  - Efek `backdrop-filter: blur(18px)` **hanya diterapkan pada 2 bidang arsitektural**: (1) *floating top navigation pill* dan (2) *main workspace shell*.
-  - Elemen di dalamnya (daftar berita, kartu dashboard, input, modal) memakai permukaan solid-hangat beropasitas tinggi (`0.90–0.96`) dengan garis tipis `1px` agar keterbacaan teks tetap >= 7:1 dan tidak menumpuk *glassmorphism* berlebihan.
+  - **Alasan**: Menghadirkan nuansa pagi yang harmonis dan organik sesuai permintaan pengguna (*"transparan dan background visual gambar asli bukan ai"*), dilapisi *atmospheric veil* tipis (`16%–34%` light / `36%–56%` dark) agar foto arsitektur matahari pagi tetap bernapas di belakang antarmuka.
+- **Airy Translucent Planes & Borderless Editorial Rows (`R-10`)**:
+  - Efek `backdrop-filter: blur(22px) saturate(1.15)` diterapkan hanya pada **2 bidang arsitektural** (*floating top pill bar* dan *main workspace shell* / panel asisten) dengan opasitas ringan (`36%–44%` light, `44%–50%` dark) dan garis tepi halus.
+  - Di dalam shell, daftar artikel dan riwayat **tidak dibungkus kotak opak berlapis** — artikel tampil sebagai baris editorial terbuka berlatar transparan yang dipisahkan garis rambut `1px` dengan *ghost action* bersih, sehingga kontras teks tetap tajam tanpa kebisingan visual (*box-in-box*).
 - **Palette (3 Core Neutrals + 1 Accent — `R-29`)**:
   - Light mode: Canvas Veil `#E8E6E0`, Surface `#F6F5F1`, Ink `#111111`, Muted Ink `#52514B`.
   - Dark mode: Canvas Veil `#121210`, Surface `#1B1B18`, Ink `#F3F2EC`, Muted Ink `#B2B0A6`.
