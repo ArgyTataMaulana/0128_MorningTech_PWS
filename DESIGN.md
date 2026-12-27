@@ -12,10 +12,11 @@ Dokumen arah visual ini memadukan preferensi pengguna (tampilan profesional berg
 ---
 
 ## 2. Visual System & Written Purpose
-- **Kanvas & Foto Latar Asli (Non-AI)**:
-  - Menggunakan 2 foto arsitektur matahari pagi asli dari Unsplash yang dipadukan secara *high-key* (`opacity: 0.24` + *radial luminous veil*) sehingga nuansa fotografi tetap terasa halus tanpa pernah membuat teks keruh.
+- **Kanvas & Latar Peta Dunia Asli (Non-AI)**:
+  - Default menggunakan kartografi peta dunia domain publik asli dari Wikimedia Commons (`/assets/world-map.svg`) yang dipadukan dengan *sculptural globe halo* di tengah kanvas `#F2F5FB` dan titik hub teknologi global halus.
+  - Mode latar alternatif (`data-photo="photo"`) menggunakan foto peta dunia abu-abu minimalis asli dari Unsplash (`photo-1569997768068-4dc032f4c509`) yang dapat diganti melalui tombol di icon rail kiri.
 - **Permukaan Transparan Bersih**:
-  - Kartu utama dan panel Asisten Groq menggunakan `rgba(255, 255, 255, 0.84)` (terang) / `rgba(23, 29, 49, 0.80)` (gelap) dengan `backdrop-filter: blur(18px)` dan bayangan lembut `0 14px 36px -10px rgba(35, 45, 92, 0.08)`.
+  - Kartu utama dan panel Asisten Groq menggunakan `rgba(255, 255, 255, 0.74)` (terang) / `rgba(23, 29, 49, 0.72)` (gelap) dengan `backdrop-filter: blur(18px)` agar kontur peta dunia tetap terlihat lembut di balik kartu tanpa mengganggu kontras teks.
 - **Palet Warna (Mengacu Referensi Pengguna)**:
   - Kanvas: `#F3F6FC` (terang) / `#0E1220` (gelap).
   - Teks: Deep Slate Navy `#252A4A` & `#1B203A` (terang), `#E8ECFF` (gelap); Muted `#7C83A3`.

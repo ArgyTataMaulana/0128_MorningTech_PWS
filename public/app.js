@@ -154,7 +154,8 @@
   // =========================================================================
   function initAppearance() {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || "light";
-    const savedPhoto = localStorage.getItem(STORAGE_KEYS.photo) || "arch";
+    const rawPhoto = localStorage.getItem(STORAGE_KEYS.photo);
+    const savedPhoto = rawPhoto === "map" || rawPhoto === "photo" ? rawPhoto : "map";
     applyTheme(savedTheme);
     applyPhoto(savedPhoto);
 
@@ -1601,8 +1602,9 @@
 
     document.getElementById("photoToggleBtn").addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-photo");
-      applyPhoto(current === "arch" ? "desk" : "arch");
-      showToast(current === "arch" ? "Foto latar 2 aktif." : "Foto latar 1 aktif.");
+      const next = current === "map" ? "photo" : "map";
+      applyPhoto(next);
+      showToast(next === "map" ? "Latar Peta Dunia Vektor aktif." : "Latar Foto Peta Dunia aktif.");
     });
 
     const triggerAuth = () => {

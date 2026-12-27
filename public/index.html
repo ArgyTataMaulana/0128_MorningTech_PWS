@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light" data-photo="arch">
+<html lang="id" data-theme="light" data-photo="map">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,8 +12,16 @@
 <body>
   <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
 
-  <!-- High-key luminous real photography backdrop (non-AI Unsplash architecture) -->
+  <!-- Real world map cartography backdrop + sculptural globe halo -->
+  <div class="world-globe-halo" aria-hidden="true"></div>
   <div class="photo-backdrop" aria-hidden="true"></div>
+  <div class="world-hubs" aria-hidden="true">
+    <span class="world-hub hub-na"></span>
+    <span class="world-hub hub-eu"></span>
+    <span class="world-hub hub-in"></span>
+    <span class="world-hub hub-id"></span>
+    <span class="world-hub hub-jp"></span>
+  </div>
   <div class="ambient-veil" aria-hidden="true"></div>
 
   <!-- Slim Left Icon Rail (Desktop & Tablet) -->
@@ -63,7 +71,7 @@
     </nav>
 
     <div class="rail-bottom">
-      <button type="button" class="rail-item" id="photoToggleBtn" title="Ganti foto latar asli (Latar 1 / 2)" aria-label="Ganti foto latar asli">
+      <button type="button" class="rail-item" id="photoToggleBtn" title="Ganti tampilan peta dunia (Peta Vektor / Foto Peta)" aria-label="Ganti tampilan peta dunia">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2"></rect>
           <circle cx="8.5" cy="10" r="1.5"></circle>
