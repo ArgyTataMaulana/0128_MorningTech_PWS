@@ -1,0 +1,216 @@
+const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const DEFAULT_MODEL = "llama-3.1-8b-instant";
+const GROQ_TIMEOUT_MS = 9000;
+
+function createServiceError(statusCode, message) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
+
+function stripCodeFences(text) {
+  return String(text || "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+async function callGroqChat(messages, { temperature = 0.3, maxTokens = 900, jsonMode = false } = {}) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw createServiceError(
+      503,
+      "GROQ_API_KEY belum dikonfigurasi pada environment server. Tambahkan GROQ_API_KEY untuk menggunakan fitur analisis dan chatbot."
+    );
+  }
+
+  const model = process.env.GROQ_MODEL || DEFAULT_MODEL;
+  const body = {
+    model,
+    messages,
+    temperature,
+    max_tokens: maxTokens
+  };
+
+  if (jsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+
+  let response;
+  try {
+    response = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(GROQ_TIMEOUT_MS)
+    });
+  } catch (err) {
+    throw createServiceError(
+      504,
+      "Gagal menghubungi Groq API (timeout atau gangguan jaringan)."
+    );
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw createServiceError(
+      502,
+      `Groq API mengembalikan error (${response.status}): ${errText.slice(0, 200)}`
+    );
+  }
+
+  const payload = await response.json();
+  const content =
+    payload &&
+    payload.choices &&
+    payload.choices[0] &&
+    payload.choices[0].message &&
+    payload.choices[0].message.content;
+
+  if (!content) {
+    throw createServiceError(502, "Groq API tidak mengembalikan isi respons.");
+  }
+
+  return {
+    content: content.trim(),
+    model: payload.model || model
+  };
+}
+
+async function analyzeArticleWithGroq(article) {
+  const tagsText = Array.isArray(article.tags) && article.tags.length > 0
+    ? article.tags.join(", ")
+    : "teknologi";
+
+  const systemPrompt = [
+    "Anda adalah analis berita teknologi berbahasa Indonesia yang objektif dan ringkas.",
+    "Analisis artikel IT yang diberikan dan kembalikan HANYA objek JSON valid tanpa teks tambahan.",
+    'Format JSON wajib: {"summary_id": "ringkasan 2-3 kalimat dalam Bahasa Indonesia yang jelas", "sentiment": "positive"|"neutral"|"negative", "impact_level": "low"|"medium"|"high", "key_points": ["poin 1", "poin 2", "poin 3"]}.',
+    "Gunakan bahasa editorial yang langsung ke inti, tanpa hiperbola pemasaran."
+  ].join(" ");
+
+  const userPrompt = [
+    `Judul: ${article.title}`,
+    `Penulis: ${article.author || "Tidak diketahui"}`,
+    `Topik: ${tagsText}`,
+    `Ringkasan asli: ${article.summary || "(tidak ada ringkasan tambahan)"}`,
+    `URL: ${article.url}`
+  ].join("\n");
+
+  const { content, model } = await callGroqChat(
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ],
+    { temperature: 0.2, maxTokens: 600, jsonMode: true }
+  );
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stripCodeFences(content));
+  } catch (err) {
+    parsed = {
+      summary_id: cleanFallbackSummary(content, article.title),
+      sentiment: "neutral",
+      impact_level: "medium",
+      key_points: ["Artikel teknologi terbaru yang perlu ditinjau lebih lanjut."]
+    };
+  }
+
+  const validSentiments = ["positive", "neutral", "negative"];
+  const validImpacts = ["low", "medium", "high"];
+
+  const sentiment = validSentiments.includes(parsed.sentiment)
+    ? parsed.sentiment
+    : "neutral";
+  const impactLevel = validImpacts.includes(parsed.impact_level)
+    ? parsed.impact_level
+    : "medium";
+  const keyPoints = Array.isArray(parsed.key_points)
+    ? parsed.key_points.map((p) => String(p).trim()).filter(Boolean).slice(0, 5)
+    : [];
+
+  return {
+    summary_id:
+      typeof parsed.summary_id === "string" && parsed.summary_id.trim()
+        ? parsed.summary_id.trim()
+        : `Ringkasan untuk artikel "${article.title}".`,
+    sentiment,
+    impact_level: impactLevel,
+    key_points:
+      keyPoints.length > 0
+        ? keyPoints
+        : ["Tinjau artikel asli untuk detail teknis lengkap."],
+    model_used: model
+  };
+}
+
+function cleanFallbackSummary(rawText, title) {
+  const cleaned = stripCodeFences(rawText).slice(0, 500);
+  return cleaned || `Ringkasan untuk artikel "${title}".`;
+}
+
+async function chatWithGroq({ userMessage, historyMessages = [], contextArticles = [] }) {
+  const articleContextLines =
+    contextArticles.length > 0
+      ? contextArticles.map((art, index) => {
+          const sourceName = art.source && art.source.name ? art.source.name : "Sumber IT";
+          const summary = art.summary ? art.summary.slice(0, 220) : "Tanpa ringkasan";
+          return `${index + 1}. [ID:${art.id}] ${art.title} (${sourceName}) — ${summary} | Link: ${art.url}`;
+        })
+      : ["Belum ada artikel di database. Sarankan pengguna menekan tombol Sync Berita terlebih dahulu."];
+
+  const systemPrompt = [
+    "Anda adalah asisten briefing berita IT pagi di aplikasi MorningTech.",
+    "Jawab dalam Bahasa Indonesia yang santai, jelas, ringkas, dan editorial.",
+    "Gunakan HANYA daftar berita IT terbaru dari database berikut sebagai fakta berita hari ini; jangan mengarang berita yang tidak ada di daftar.",
+    "Jika pengguna bertanya istilah teknis dari berita tersebut, Anda boleh menjelaskannya secara ringkas.",
+    "Saat merujuk artikel, sebutkan judul singkatnya agar mudah ditemukan di feed.",
+    "\nDaftar Berita IT Terbaru di Database:",
+    ...articleContextLines
+  ].join("\n");
+
+  const recentHistory = historyMessages.slice(-8).map((msg) => ({
+    role: msg.sender === "assistant" ? "assistant" : "user",
+    content: msg.content
+  }));
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...recentHistory,
+    { role: "user", content: userMessage }
+  ];
+
+  const { content, model } = await callGroqChat(messages, {
+    temperature: 0.4,
+    maxTokens: 900
+  });
+
+  const lowerReply = content.toLowerCase();
+  const matchedIds = contextArticles
+    .filter((art) => {
+      const titleSnippet = art.title.toLowerCase().slice(0, 24);
+      return lowerReply.includes(titleSnippet) || lowerReply.includes(`[id:${art.id}]`);
+    })
+    .map((art) => art.id);
+
+  const referencedArticleIds =
+    matchedIds.length > 0
+      ? matchedIds.slice(0, 5)
+      : contextArticles.slice(0, 3).map((art) => art.id);
+
+  return {
+    reply: content,
+    model,
+    referencedArticleIds
+  };
+}
+
+module.exports = {
+  analyzeArticleWithGroq,
+  chatWithGroq
+};
