@@ -2,6 +2,10 @@
 
 Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpulkan berita IT terbaru secara otomatis setiap pagi (Dev.to API, Hacker News API, dan RSS kustom), menganalisis artikel dengan **Groq AI**, memantau metrik pagi di **Dashboard**, serta berdiskusi melalui **Groq Chatbot** berbasis data PostgreSQL.
 
+- **Aplikasi Web & Chatbot**: https://0128-morningtech-pws.vercel.app
+- **Swagger UI (API Docs)**: https://0128-morningtech-pws.vercel.app/api-docs
+- **OpenAPI Spec JSON**: https://0128-morningtech-pws.vercel.app/openapi.json
+
 ---
 
 ## Fitur Utama
@@ -17,7 +21,7 @@ Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpu
   4. **Analyses (`/api/analyses`)** — Generate ringkasan Bahasa Indonesia, sentimen, dampak, dan poin penting via **Groq API** + catatan pribadi.
   5. **Chats (`/api/chats`)** — Kelola sesi obrolan dan kirim pesan ke **Groq Chatbot** dengan konteks artikel di PostgreSQL.
 - **Swagger / OpenAPI 3.0.3**: Tersedia online di `/api-docs` dan `/openapi.json` (seluruh 36 operasi terdokumentasi 1-to-1).
-- **Tampilan Web & UI Chatbot**: Tersedia langsung di `/` dengan desain transparan di atas foto latar asli (mengikuti `DESIGN.md` & panduan `miqdadbadjuber/anti-slop`).
+- **Tampilan Web & UI Chatbot**: Tersedia langsung di `/` dengan antarmuka responsif (HP, tablet, desktop) dan panel Asisten MorningTech.
 
 ---
 
@@ -40,7 +44,6 @@ Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpu
 ├── services/         # newsSyncService (Dev.to/HN/RSS) & groqService (Analisis/Chat)
 ├── tests/            # Smoke test parity OpenAPI, 401/403, validasi 400, UI statis
 ├── utils/            # Helper respons JSON konsisten
-├── DESIGN.md         # Arah visual anti-slop & spesifikasi responsif
 ├── index.js          # Entrypoint Express (lokal & Vercel serverless)
 └── vercel.json       # Konfigurasi Cron Job harian 05:00 WIB
 ```
@@ -97,13 +100,12 @@ Backend REST API dan tampilan web responsif (HP, tablet, desktop) untuk mengumpu
 
 ## Dokumen Pendukung Pengumpulan
 - **ERD, Use Case Diagram, & SRS Ringkas**: lihat [docs/ERD_AND_USE_CASE.md](docs/ERD_AND_USE_CASE.md) (siap dipindahkan ke Google Docs).
-- **Arah Visual & Anti-Slop Spec**: lihat [DESIGN.md](DESIGN.md).
 
 ---
 
 ## Log Progress Mingguan
-| Minggu | Tanggal | Progress yang Dikerjakan | Status |
+| Tahap | Tanggal | Progress yang Dikerjakan | Status |
 | --- | --- | --- | --- |
-| Minggu 1 | 27 Des 2026 | Inisialisasi repo `0128_MorningTech_PWS`, desain ERD/Use Case, 9 model Sequelize, middleware JWT/Role, layanan sync Dev.to/HN/RSS & Groq AI, 36 endpoint CRUDS + Dashboard, Swagger UI, UI responsif + Groq Chatbot, dan smoke test otomatis. | Selesai |
-| Minggu 2 | *(diisi saat update)* | Pengujian end-to-end dengan Supabase & Groq API, penyempurnaan filter/search, dan commit bertahap lanjutan. | Direncanakan |
-| Minggu 3 | *(diisi saat update)* | Deployment Vercel, verifikasi Cron 05:00 WIB, pengujian Swagger online, dan persiapan demo/wawancara teknis. | Direncanakan |
+| Tahap 1 | 27 Des 2026 | Inisialisasi repo `0128_MorningTech_PWS`, desain database 9 model Sequelize (relasi 1:N & M:N), middleware JWT/Role/Error Handler, layanan sinkronisasi berita (Dev.to, Hacker News, RSS) & Groq AI, 36 endpoint CRUDS + Dashboard, dokumentasi OpenAPI 3.0.3 / Swagger UI, tampilan web responsif + Groq Chatbot, dan smoke test otomatis. | Selesai |
+| Tahap 2 | 27–28 Des 2026 | Integrasi model aktif Groq `openai/gpt-oss-20b`, redesign UI dashboard (grid simetris, sparkline 7 hari dari PostgreSQL, carousel sorotan, panel Asisten MorningTech dengan render markdown lengkap, latar peta dunia), dan verifikasi seluruh endpoint. | Selesai |
+| Tahap 3 | 28–29 Des 2026 | Deployment backend & frontend ke Vercel (`https://0128-morningtech-pws.vercel.app`), konfigurasi database cloud Supabase dan Cron 05:00 WIB, verifikasi Swagger UI online (`/api-docs`), serta penyusunan dokumen final ERD (notasi Chen), RAT, dan Use Case Diagram untuk pengumpulan Google Docs. | Selesai |
