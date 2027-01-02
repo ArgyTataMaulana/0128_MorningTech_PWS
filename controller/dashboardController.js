@@ -1,4 +1,4 @@
-const { Op } = require("sequelize");
+const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { sendSuccess } = require("../utils/response");
 
@@ -129,20 +129,31 @@ async function getSummary(req, res, next) {
       }
     }
 
-    const sourceBreakdown = await Promise.all(
-      sources.map(async (src) => {
-        const articleCount = await db.Article.count({
-          where: { source_id: src.id }
-        });
-        return {
-          sourceId: src.id,
-          name: src.name,
-          type: src.type,
-          isActive: src.is_active,
-          articleCount
-        };
-      })
+    const sourceIds = sources.map((src) => src.id);
+    const articleCounts =
+      sourceIds.length > 0
+        ? await db.Article.findAll({
+            attributes: [
+              "source_id",
+              [Sequelize.fn("COUNT", Sequelize.col("id")), "articleCount"]
+            ],
+            where: { source_id: sourceIds },
+            group: ["source_id"],
+            raw: true
+          })
+        : [];
+
+    const countBySourceId = new Map(
+      articleCounts.map((row) => [Number(row.source_id), Number(row.articleCount) || 0])
     );
+
+    const sourceBreakdown = sources.map((src) => ({
+      sourceId: src.id,
+      name: src.name,
+      type: src.type,
+      isActive: src.is_active,
+      articleCount: countBySourceId.get(src.id) || 0
+    }));
 
     const lastSyncedAt = sources.reduce((latest, src) => {
       if (!src.last_synced_at) return latest;

@@ -6,6 +6,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const connectDatabase = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
+const requestLogger = require("./middleware/requestLogger");
 const { apiLimiter } = require("./middleware/rateLimiter");
 const { sendError } = require("./utils/response");
 
@@ -42,6 +43,7 @@ app.use(
   })
 );
 app.use(cors(buildCorsOptions()));
+app.use(requestLogger);
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
