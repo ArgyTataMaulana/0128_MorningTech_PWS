@@ -11,6 +11,7 @@ const bookmarkController = require("../controller/bookmarkController");
 const analysisController = require("../controller/analysisController");
 const chatController = require("../controller/chatController");
 const briefingController = require("../controller/briefingController");
+const notificationController = require("../controller/notificationController");
 
 const {
   authMiddleware,
@@ -81,5 +82,12 @@ router.post("/chats/:id/messages/stream", ...protectUser, aiLimiter, chatControl
 
 // Executive Morning Briefing
 router.post("/briefings/generate", ...protectUser, aiLimiter, briefingController.generateBriefing);
+
+// CRUDS 6: Notification Channels (Discord, Slack, Telegram)
+router.post("/notifications", ...protectUser, notificationController.create);
+router.get("/notifications", ...protectUser, notificationController.getAll);
+router.get("/notifications/:id", ...protectUser, notificationController.getById);
+router.put("/notifications/:id", ...protectUser, notificationController.update);
+router.delete("/notifications/:id", ...protectUser, notificationController.remove);
 
 module.exports = router;

@@ -21,7 +21,8 @@
     { "name": "Bookmarks", "description": "CRUDS daftar bacaan tersimpan" },
     { "name": "Analyses", "description": "CRUDS hasil analisis artikel oleh Groq AI" },
     { "name": "Chats", "description": "CRUDS sesi obrolan dan pengiriman pesan ke Groq Chatbot" },
-    { "name": "Briefings", "description": "Generator ringkasan eksekutif Morning Briefing otomatis berbasis watchlist" }
+    { "name": "Briefings", "description": "Generator ringkasan eksekutif Morning Briefing otomatis berbasis watchlist" },
+    { "name": "Notifications", "description": "CRUDS channel notifikasi push pagi (Discord, Slack, Telegram)" }
   ],
   "components": {
     "securitySchemes": {
@@ -1009,6 +1010,90 @@
           "401": { "description": "Unauthorized" },
           "404": { "description": "Belum ada artikel di database" },
           "503": { "description": "GROQ_API_KEY belum dikonfigurasi" }
+        }
+      }
+    },
+    "/notifications": {
+      "post": {
+        "tags": ["Notifications"],
+        "summary": "Tambah channel notifikasi Discord, Slack, atau Telegram (Create)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "channel_type"],
+                "properties": {
+                  "name": { "type": "string", "example": "Tim Backend Discord" },
+                  "channel_type": { "type": "string", "enum": ["discord", "slack", "telegram"] },
+                  "webhook_url": { "type": "string", "nullable": true },
+                  "telegram_chat_id": { "type": "string", "nullable": true },
+                  "is_active": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Channel notifikasi dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Daftar dan pencarian channel notifikasi milik pengguna (Read & Search)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "channel_type", "in": "query", "schema": { "type": "string", "enum": ["discord", "slack", "telegram"] } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar channel notifikasi" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/notifications/{id}": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Detail 1 channel notifikasi",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail channel" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Channel tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Perbarui konfigurasi channel notifikasi (Update)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Channel diperbarui" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Channel tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Notifications"],
+        "summary": "Hapus channel notifikasi (Delete)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Channel dihapus" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Channel tidak ditemukan" }
         }
       }
     }

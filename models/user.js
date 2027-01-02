@@ -73,6 +73,11 @@ module.exports = (sequelize, DataTypes) => {
       as: "chatSessions",
       onDelete: "CASCADE"
     });
+    User.hasMany(models.NotificationChannel, {
+      foreignKey: "user_id",
+      as: "notificationChannels",
+      onDelete: "CASCADE"
+    });
     User.belongsToMany(models.Article, {
       through: models.Bookmark,
       foreignKey: "user_id",
