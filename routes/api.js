@@ -76,5 +76,6 @@ router.get("/chats/:id", ...protectUser, chatController.getSessionById);
 router.put("/chats/:id", ...protectUser, chatController.updateSession);
 router.delete("/chats/:id", ...protectUser, chatController.deleteSession);
 router.post("/chats/:id/messages", ...protectUser, aiLimiter, chatController.sendMessage);
+router.post("/chats/:id/messages/stream", ...protectUser, aiLimiter, chatController.sendMessageStream);
 
 module.exports = router;

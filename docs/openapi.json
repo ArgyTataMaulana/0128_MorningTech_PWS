@@ -964,6 +964,26 @@
           "503": { "description": "GROQ_API_KEY belum dikonfigurasi" }
         }
       }
+    },
+    "/chats/{id}/messages/stream": {
+      "post": {
+        "tags": ["Chats"],
+        "summary": "Kirim pesan ke Groq Chatbot dengan respons streaming Server-Sent Events (SSE)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatMessageInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Stream SSE (event: chunk, event: done, event: error)" },
+          "400": { "description": "Pesan kosong" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Sesi tidak ditemukan" }
+        }
+      }
     }
   }
 }

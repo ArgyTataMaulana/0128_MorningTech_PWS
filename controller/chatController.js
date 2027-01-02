@@ -1,6 +1,6 @@
 const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
-const { chatWithGroq } = require("../services/groqService");
+const { chatWithGroq, chatWithGroqStream } = require("../services/groqService");
 const { scoreArticleForUser } = require("../utils/relevanceScorer");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 
@@ -344,11 +344,124 @@ async function sendMessage(req, res, next) {
   }
 }
 
+async function sendMessageStream(req, res, next) {
+  try {
+    const sessionId = parsePositiveInt(req.params.id, null);
+    if (!sessionId) {
+      return sendError(res, 400, "Parameter ID sesi chat tidak valid.");
+    }
+
+    const messageText =
+      typeof req.body.message === "string" ? req.body.message.trim() : "";
+    const focusArticleId =
+      req.body.article_id !== undefined && req.body.article_id !== null
+        ? parsePositiveInt(req.body.article_id, null)
+        : null;
+
+    if (!messageText) {
+      return sendError(res, 400, "Pesan pertanyaan tidak boleh kosong.");
+    }
+
+    const session = await db.ChatSession.findByPk(sessionId);
+    if (!session) {
+      return sendError(res, 404, "Sesi chat tidak ditemukan.");
+    }
+
+    if (session.user_id !== req.user.id) {
+      return sendError(res, 403, "Anda tidak memiliki izin mengirim pesan pada sesi ini.");
+    }
+
+    const userRecord = await db.User.findByPk(req.user.id, {
+      attributes: ["id", "interests"]
+    });
+    const userInterests =
+      userRecord && Array.isArray(userRecord.interests) ? userRecord.interests : [];
+
+    const [historyMessages, contextArticles] = await Promise.all([
+      db.ChatMessage.findAll({
+        where: { session_id: session.id },
+        order: [["created_at", "ASC"]]
+      }),
+      selectContextArticles(messageText, focusArticleId, userInterests)
+    ]);
+
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (typeof res.flushHeaders === "function") {
+      res.flushHeaders();
+    }
+
+    const writeEvent = (eventName, payload) => {
+      res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    try {
+      const groqResult = await chatWithGroqStream({
+        userMessage: messageText,
+        historyMessages,
+        contextArticles,
+        onDelta(delta) {
+          writeEvent("chunk", { delta });
+        }
+      });
+
+      const userMsg = await db.ChatMessage.create({
+        session_id: session.id,
+        sender: "user",
+        content: messageText,
+        referenced_article_ids: focusArticleId ? [focusArticleId] : []
+      });
+
+      const assistantMsg = await db.ChatMessage.create({
+        session_id: session.id,
+        sender: "assistant",
+        content: groqResult.reply,
+        referenced_article_ids: groqResult.referencedArticleIds
+      });
+
+      if (historyMessages.length === 0 && session.title === "Briefing Pagi") {
+        await session.update({ title: messageText.slice(0, 60) });
+      } else {
+        session.changed("updatedAt", true);
+        await session.save();
+      }
+
+      const referencedArticles = contextArticles
+        .filter((a) => groqResult.referencedArticleIds.includes(a.id))
+        .map((a) => ({
+          id: a.id,
+          title: a.title,
+          url: a.url,
+          source: a.source ? a.source.name : null
+        }));
+
+      writeEvent("done", {
+        session,
+        userMessage: userMsg,
+        assistantMessage: assistantMsg,
+        model: groqResult.model,
+        referencedArticles
+      });
+      return res.end();
+    } catch (streamErr) {
+      writeEvent("error", {
+        message: streamErr.message || "Gagal memproses stream Groq AI."
+      });
+      return res.end();
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createSession,
   getAllSessions,
   getSessionById,
   updateSession,
   deleteSession,
-  sendMessage
+  sendMessage,
+  sendMessageStream
 };

@@ -168,7 +168,7 @@ function cleanFallbackSummary(rawText, title) {
   return cleaned || `Ringkasan untuk artikel "${title}".`;
 }
 
-async function chatWithGroq({ userMessage, historyMessages = [], contextArticles = [] }) {
+function buildChatMessages({ userMessage, historyMessages = [], contextArticles = [] }) {
   const articleContextLines =
     contextArticles.length > 0
       ? contextArticles.map((art, index) => {
@@ -194,18 +194,15 @@ async function chatWithGroq({ userMessage, historyMessages = [], contextArticles
     content: msg.content
   }));
 
-  const messages = [
+  return [
     { role: "system", content: systemPrompt },
     ...recentHistory,
     { role: "user", content: userMessage }
   ];
+}
 
-  const { content, model } = await callGroqChat(messages, {
-    temperature: 0.4,
-    maxTokens: 1600
-  });
-
-  const lowerReply = content.toLowerCase();
+function extractReferencedArticleIds(content, contextArticles = []) {
+  const lowerReply = String(content || "").toLowerCase();
   const matchedIds = contextArticles
     .filter((art) => {
       const titleSnippet = art.title.toLowerCase().slice(0, 24);
@@ -213,19 +210,139 @@ async function chatWithGroq({ userMessage, historyMessages = [], contextArticles
     })
     .map((art) => art.id);
 
-  const referencedArticleIds =
-    matchedIds.length > 0
-      ? matchedIds.slice(0, 5)
-      : contextArticles.slice(0, 3).map((art) => art.id);
+  return matchedIds.length > 0
+    ? matchedIds.slice(0, 5)
+    : contextArticles.slice(0, 3).map((art) => art.id);
+}
+
+async function chatWithGroq({ userMessage, historyMessages = [], contextArticles = [] }) {
+  const messages = buildChatMessages({ userMessage, historyMessages, contextArticles });
+
+  const { content, model } = await callGroqChat(messages, {
+    temperature: 0.4,
+    maxTokens: 1600
+  });
 
   return {
     reply: content,
     model,
-    referencedArticleIds
+    referencedArticleIds: extractReferencedArticleIds(content, contextArticles)
+  };
+}
+
+async function chatWithGroqStream({
+  userMessage,
+  historyMessages = [],
+  contextArticles = [],
+  onDelta
+}) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw createServiceError(
+      503,
+      "GROQ_API_KEY belum dikonfigurasi pada environment server. Tambahkan GROQ_API_KEY untuk menggunakan fitur analisis dan chatbot."
+    );
+  }
+
+  const model = process.env.GROQ_MODEL || DEFAULT_MODEL;
+  const messages = buildChatMessages({ userMessage, historyMessages, contextArticles });
+  const body = {
+    model,
+    messages,
+    temperature: 0.4,
+    max_tokens: 1600,
+    stream: true
+  };
+
+  if (model.startsWith("openai/gpt-oss")) {
+    body.reasoning_effort = "low";
+  }
+
+  let response;
+  try {
+    response = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000)
+    });
+  } catch (err) {
+    throw createServiceError(
+      504,
+      "Gagal menghubungi Groq API stream (timeout atau gangguan jaringan)."
+    );
+  }
+
+  if (!response.ok || !response.body) {
+    const errText = await response.text().catch(() => "");
+    throw createServiceError(
+      502,
+      `Groq API stream mengembalikan error (${response.status}): ${errText.slice(0, 200)}`
+    );
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let fullReply = "";
+  let resolvedModel = model;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) continue;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === "[DONE]") continue;
+
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (parsed.model) resolvedModel = parsed.model;
+          const delta =
+            parsed.choices &&
+            parsed.choices[0] &&
+            parsed.choices[0].delta &&
+            parsed.choices[0].delta.content;
+
+          if (typeof delta === "string" && delta.length > 0) {
+            fullReply += delta;
+            if (typeof onDelta === "function") {
+              onDelta(delta);
+            }
+          }
+        } catch (err) {
+          // Ignore malformed keep-alive chunk
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const reply = fullReply.trim();
+  if (!reply) {
+    throw createServiceError(502, "Groq API stream tidak mengembalikan konten jawaban.");
+  }
+
+  return {
+    reply,
+    model: resolvedModel,
+    referencedArticleIds: extractReferencedArticleIds(reply, contextArticles)
   };
 }
 
 module.exports = {
   analyzeArticleWithGroq,
-  chatWithGroq
+  chatWithGroq,
+  chatWithGroqStream
 };
