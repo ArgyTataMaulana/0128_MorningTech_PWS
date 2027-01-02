@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const db = require("../models");
 const { assertSafeExternalUrl } = require("../utils/urlGuard");
+const { canonicalizeUrl, normalizeTitle } = require("../utils/urlNormalizer");
 
 const REQUEST_TIMEOUT_MS = 5000;
 const OG_TIMEOUT_MS = 2500;
@@ -336,17 +337,35 @@ async function runSync({ force = false } = {}) {
   const errors = [];
   const syncTime = new Date();
 
+  const recentArticles = await db.Article.findAll({
+    attributes: ["title"],
+    order: [["published_at", "DESC"]],
+    limit: 200,
+    raw: true
+  });
+  const seenTitles = new Set(
+    recentArticles.map((art) => normalizeTitle(art.title)).filter((t) => t.length >= 12)
+  );
+
   for (const source of activeSources) {
     try {
       const items = await fetchBySource(source);
       for (const item of items) {
+        const canonicalUrl = canonicalizeUrl(item.url);
+        const normTitle = normalizeTitle(item.title);
+
+        if (normTitle.length >= 12 && seenTitles.has(normTitle)) {
+          duplicates += 1;
+          continue;
+        }
+
         const [, created] = await db.Article.findOrCreate({
-          where: { url: item.url },
+          where: { url: canonicalUrl },
           defaults: {
             source_id: source.id,
             title: item.title,
             summary: item.summary,
-            url: item.url,
+            url: canonicalUrl,
             author: item.author,
             image_url: item.image_url,
             tags: item.tags,
@@ -356,6 +375,9 @@ async function runSync({ force = false } = {}) {
 
         if (created) {
           added += 1;
+          if (normTitle.length >= 12) {
+            seenTitles.add(normTitle);
+          }
         } else {
           duplicates += 1;
         }
