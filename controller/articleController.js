@@ -3,6 +3,7 @@ const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { syncNewsArticles } = require("../services/newsSyncService");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+const { sendCachedSuccess } = require("../utils/httpCache");
 
 async function getAll(req, res, next) {
   try {
@@ -129,14 +130,25 @@ async function getAll(req, res, next) {
       attributes: ["last_synced_at"]
     });
 
-    return sendSuccess(res, 200, "Daftar berita IT berhasil diambil.", enriched, {
-      page,
-      limit,
-      total: count,
-      totalPages: Math.ceil(count / limit) || 1,
-      lastSyncedAt: latestSource ? latestSource.last_synced_at : null,
-      autoSync: syncInfo ? { skipped: syncInfo.skipped, added: syncInfo.added || 0 } : null
-    });
+    return sendCachedSuccess(
+      req,
+      res,
+      200,
+      "Daftar berita IT berhasil diambil.",
+      enriched,
+      {
+        page,
+        limit,
+        total: count,
+        totalPages: Math.ceil(count / limit) || 1,
+        lastSyncedAt: latestSource ? latestSource.last_synced_at : null,
+        autoSync: syncInfo ? { skipped: syncInfo.skipped, added: syncInfo.added || 0 } : null
+      },
+      {
+        isPrivate: Boolean(req.user),
+        maxAgeSeconds: req.user ? 30 : 60
+      }
+    );
   } catch (err) {
     return next(err);
   }

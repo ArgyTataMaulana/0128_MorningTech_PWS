@@ -1,6 +1,7 @@
 const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { sendSuccess } = require("../utils/response");
+const { sendCachedSuccess } = require("../utils/httpCache");
 
 async function getSummary(req, res, next) {
   try {
@@ -161,22 +162,30 @@ async function getSummary(req, res, next) {
       return !latest || t > latest ? t : latest;
     }, null);
 
-    return sendSuccess(res, 200, "Ringkasan dashboard berhasil diambil.", {
-      articlesToday,
-      totalArticles,
-      totalSources: sources.length,
-      totalAnalyses: userAnalyses.length,
-      unreadBookmarks,
-      totalBookmarks,
-      totalCollections,
-      totalChatSessions,
-      lastSyncedAt,
-      sentimentBreakdown,
-      impactBreakdown,
-      sourceBreakdown,
-      highImpactHighlights,
-      dailyTrend
-    });
+    return sendCachedSuccess(
+      req,
+      res,
+      200,
+      "Ringkasan dashboard berhasil diambil.",
+      {
+        articlesToday,
+        totalArticles,
+        totalSources: sources.length,
+        totalAnalyses: userAnalyses.length,
+        unreadBookmarks,
+        totalBookmarks,
+        totalCollections,
+        totalChatSessions,
+        lastSyncedAt,
+        sentimentBreakdown,
+        impactBreakdown,
+        sourceBreakdown,
+        highImpactHighlights,
+        dailyTrend
+      },
+      null,
+      { isPrivate: true, maxAgeSeconds: 30 }
+    );
   } catch (err) {
     return next(err);
   }
