@@ -72,6 +72,7 @@ function sanitizeUser(user) {
     nama: user.nama,
     email: user.email,
     role: user.role,
+    interests: Array.isArray(user.interests) ? user.interests : [],
     createdAt: user.createdAt
   };
 }
@@ -253,14 +254,43 @@ async function logout(req, res, next) {
 async function me(req, res, next) {
   try {
     const user = await db.User.findByPk(req.user.id, {
-      attributes: ["id", "nama", "email", "role", "createdAt"]
+      attributes: ["id", "nama", "email", "role", "interests", "createdAt"]
     });
 
     if (!user) {
       return sendError(res, 404, "Pengguna tidak ditemukan.");
     }
 
-    return sendSuccess(res, 200, "Profil pengguna berhasil diambil.", user);
+    return sendSuccess(res, 200, "Profil pengguna berhasil diambil.", sanitizeUser(user));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function updatePreferences(req, res, next) {
+  try {
+    if (!Array.isArray(req.body.interests)) {
+      return sendError(res, 400, "Field interests harus berupa array string topik teknologi.");
+    }
+
+    const normalized = [];
+    const seen = new Set();
+    for (const raw of req.body.interests) {
+      if (typeof raw !== "string") continue;
+      const cleaned = raw.trim().toLowerCase().slice(0, 32);
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      normalized.push(cleaned);
+      if (normalized.length >= 20) break;
+    }
+
+    const user = await db.User.findByPk(req.user.id);
+    if (!user) {
+      return sendError(res, 404, "Pengguna tidak ditemukan.");
+    }
+
+    await user.update({ interests: normalized });
+    return sendSuccess(res, 200, "Preferensi watchlist teknologi berhasil diperbarui.", sanitizeUser(user));
   } catch (err) {
     return next(err);
   }
@@ -271,5 +301,6 @@ module.exports = {
   login,
   refresh,
   logout,
-  me
+  me,
+  updatePreferences
 };

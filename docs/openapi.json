@@ -434,6 +434,36 @@
         }
       }
     },
+    "/auth/preferences": {
+      "put": {
+        "tags": ["Auth"],
+        "summary": "Perbarui watchlist minat teknologi (interests) pengguna",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["interests"],
+                "properties": {
+                  "interests": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "example": ["nodejs", "postgres", "security", "ai"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Preferensi watchlist berhasil diperbarui" },
+          "400": { "description": "Format interests tidak valid" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
     "/dashboard/summary": {
       "get": {
         "tags": ["Dashboard"],

@@ -29,6 +29,7 @@ router.post("/auth/login", authLimiter, authController.login);
 router.post("/auth/refresh", authLimiter, authController.refresh);
 router.post("/auth/logout", ...protectUser, authController.logout);
 router.get("/auth/me", ...protectUser, authController.me);
+router.put("/auth/preferences", ...protectUser, authController.updatePreferences);
 
 // Dashboard
 router.get("/dashboard/summary", ...protectUser, dashboardController.getSummary);

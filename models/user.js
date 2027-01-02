@@ -29,6 +29,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(30),
         allowNull: false,
         defaultValue: "user"
+      },
+      interests: {
+        type: DataTypes.JSONB,
+        allowNull: false,
+        defaultValue: []
       }
     },
     {
