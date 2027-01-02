@@ -1,3 +1,5 @@
+const { extractArticleContent } = require("./contentExtractor");
+
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-oss-20b";
 const GROQ_TIMEOUT_MS = 9000;
@@ -90,6 +92,8 @@ async function analyzeArticleWithGroq(article) {
     ? article.tags.join(", ")
     : "teknologi";
 
+  const extractedContent = await extractArticleContent(article.url).catch(() => null);
+
   const systemPrompt = [
     "Anda adalah analis berita teknologi berbahasa Indonesia yang objektif dan ringkas.",
     "Analisis artikel IT yang diberikan dan kembalikan HANYA objek JSON valid tanpa teks tambahan.",
@@ -97,13 +101,19 @@ async function analyzeArticleWithGroq(article) {
     "Gunakan bahasa editorial yang langsung ke inti, tanpa hiperbola pemasaran."
   ].join(" ");
 
-  const userPrompt = [
+  const promptParts = [
     `Judul: ${article.title}`,
     `Penulis: ${article.author || "Tidak diketahui"}`,
     `Topik: ${tagsText}`,
     `Ringkasan asli: ${article.summary || "(tidak ada ringkasan tambahan)"}`,
     `URL: ${article.url}`
-  ].join("\n");
+  ];
+
+  if (extractedContent) {
+    promptParts.push(`Cuplikan isi artikel:\n${extractedContent}`);
+  }
+
+  const userPrompt = promptParts.join("\n");
 
   const { content, model } = await callGroqChat(
     [
