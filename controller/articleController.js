@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { syncNewsArticles } = require("../services/newsSyncService");
@@ -187,9 +188,19 @@ async function sync(req, res, next) {
 async function cronSync(req, res, next) {
   try {
     const expectedSecret = process.env.CRON_SECRET;
+    if (!expectedSecret && process.env.NODE_ENV === "production") {
+      return sendError(res, 503, "CRON_SECRET belum dikonfigurasi pada server production.");
+    }
+
     if (expectedSecret) {
-      const authHeader = req.headers.authorization || "";
-      if (authHeader !== `Bearer ${expectedSecret}`) {
+      const authHeader = String(req.headers.authorization || "");
+      const expectedHeader = `Bearer ${expectedSecret}`;
+      const providedBuf = Buffer.from(authHeader);
+      const expectedBuf = Buffer.from(expectedHeader);
+      if (
+        providedBuf.length !== expectedBuf.length ||
+        !crypto.timingSafeEqual(providedBuf, expectedBuf)
+      ) {
         return sendError(res, 401, "Cron secret tidak valid.");
       }
     }

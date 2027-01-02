@@ -1,8 +1,13 @@
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { Op } = require("sequelize");
 const db = require("../models");
 const { sendSuccess, sendError } = require("../utils/response");
+
+function hashToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -134,7 +139,7 @@ async function login(req, res, next) {
 
     await db.RefreshToken.create({
       user_id: user.id,
-      token: refreshToken,
+      token: hashToken(refreshToken),
       expires_at: expiresAt
     });
 
@@ -165,7 +170,11 @@ async function refresh(req, res, next) {
     }
 
     const storedToken = await db.RefreshToken.findOne({
-      where: { token: incomingToken }
+      where: {
+        token: {
+          [Op.in]: [hashToken(incomingToken), incomingToken]
+        }
+      }
     });
 
     if (
@@ -189,7 +198,7 @@ async function refresh(req, res, next) {
 
     await db.RefreshToken.create({
       user_id: user.id,
-      token: newRefreshToken,
+      token: hashToken(newRefreshToken),
       expires_at: expiresAt
     });
 
@@ -215,7 +224,9 @@ async function logout(req, res, next) {
         { revoked_at: new Date() },
         {
           where: {
-            token: incomingToken,
+            token: {
+              [Op.in]: [hashToken(incomingToken), incomingToken]
+            },
             user_id: req.user.id,
             revoked_at: null
           }
