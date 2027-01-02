@@ -4,6 +4,7 @@ const db = require("../models");
 const { syncNewsArticles } = require("../services/newsSyncService");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 const { sendCachedSuccess } = require("../utils/httpCache");
+const { scoreArticleForUser } = require("../utils/relevanceScorer");
 
 async function getAll(req, res, next) {
   try {
@@ -21,6 +22,7 @@ async function getAll(req, res, next) {
     const offset = (page - 1) * limit;
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const tag = typeof req.query.tag === "string" ? req.query.tag.trim().toLowerCase() : "";
+    const mode = typeof req.query.mode === "string" ? req.query.mode.trim().toLowerCase() : "latest";
     const sourceId = parsePositiveInt(req.query.source_id, null);
 
     const where = {};
@@ -80,19 +82,25 @@ async function getAll(req, res, next) {
 
     let bookmarkByArticle = new Map();
     let analysisByArticle = new Map();
+    let userInterests = [];
 
     if (req.user && rows.length > 0) {
       const articleIds = rows.map((r) => r.id);
-      const [bookmarks, analyses] = await Promise.all([
+      const [bookmarks, analyses, userRecord] = await Promise.all([
         db.Bookmark.findAll({
           where: { user_id: req.user.id, article_id: articleIds }
         }),
         db.Analysis.findAll({
           where: { user_id: req.user.id, article_id: articleIds },
           order: [["created_at", "DESC"]]
+        }),
+        db.User.findByPk(req.user.id, {
+          attributes: ["id", "interests"]
         })
       ]);
 
+      userInterests =
+        userRecord && Array.isArray(userRecord.interests) ? userRecord.interests : [];
       bookmarkByArticle = new Map(bookmarks.map((b) => [b.article_id, b]));
       for (const a of analyses) {
         if (!analysisByArticle.has(a.article_id)) {
@@ -105,8 +113,11 @@ async function getAll(req, res, next) {
       const plain = article.toJSON();
       const bm = bookmarkByArticle.get(article.id) || null;
       const analysis = analysisByArticle.get(article.id) || null;
+      const relevance = scoreArticleForUser(plain, userInterests);
       return {
         ...plain,
+        relevance_score: relevance.score,
+        matched_interests: relevance.matchedInterests,
         user_bookmark: bm
           ? { id: bm.id, collection_id: bm.collection_id, is_read: bm.is_read, note: bm.note }
           : null,
@@ -124,6 +135,14 @@ async function getAll(req, res, next) {
       };
     });
 
+    if (mode === "for_you") {
+      enriched.sort(
+        (a, b) =>
+          b.relevance_score - a.relevance_score ||
+          new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
+      );
+    }
+
     const latestSource = await db.Source.findOne({
       where: { last_synced_at: { [Op.ne]: null } },
       order: [["last_synced_at", "DESC"]],
@@ -139,6 +158,7 @@ async function getAll(req, res, next) {
       {
         page,
         limit,
+        mode: mode === "for_you" ? "for_you" : "latest",
         total: count,
         totalPages: Math.ceil(count / limit) || 1,
         lastSyncedAt: latestSource ? latestSource.last_synced_at : null,
