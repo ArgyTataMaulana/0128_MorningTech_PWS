@@ -29,14 +29,24 @@ async function getAll(req, res, next) {
       where.source_id = sourceId;
     }
 
+    const order = [];
+
     if (q) {
+      const escapedQ = db.sequelize.escape(q);
+      const tsvectorExpr =
+        "to_tsvector('simple', coalesce(\"Article\".\"title\", '') || ' ' || coalesce(\"Article\".\"summary\", '') || ' ' || coalesce(\"Article\".\"author\", ''))";
+      const tsqueryExpr = `plainto_tsquery('simple', ${escapedQ})`;
+
       andConditions.push({
         [Op.or]: [
+          Sequelize.literal(`${tsvectorExpr} @@ ${tsqueryExpr}`),
           { title: { [Op.iLike]: `%${q}%` } },
           { summary: { [Op.iLike]: `%${q}%` } },
           { author: { [Op.iLike]: `%${q}%` } }
         ]
       });
+
+      order.push([Sequelize.literal(`ts_rank(${tsvectorExpr}, ${tsqueryExpr})`), "DESC"]);
     }
 
     if (tag) {
@@ -51,6 +61,8 @@ async function getAll(req, res, next) {
       where[Op.and] = andConditions;
     }
 
+    order.push(["published_at", "DESC"], ["id", "DESC"]);
+
     const { count, rows } = await db.Article.findAndCountAll({
       where,
       include: [
@@ -60,10 +72,7 @@ async function getAll(req, res, next) {
           attributes: ["id", "name", "type", "last_synced_at"]
         }
       ],
-      order: [
-        ["published_at", "DESC"],
-        ["id", "DESC"]
-      ],
+      order,
       limit,
       offset
     });
