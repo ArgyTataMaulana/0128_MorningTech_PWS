@@ -11,6 +11,7 @@ async function create(req, res, next) {
     const articleId = parsePositiveInt(req.body.article_id, null);
     const userNote =
       typeof req.body.user_note === "string" ? req.body.user_note.trim() : null;
+    const forceRefresh = req.body.force_refresh === true;
 
     if (!articleId) {
       return sendError(res, 400, "Field article_id wajib diisi dengan angka valid.");
@@ -24,7 +25,34 @@ async function create(req, res, next) {
       return sendError(res, 404, "Artikel tidak ditemukan.");
     }
 
-    const aiResult = await analyzeArticleWithGroq(article);
+    let aiResult = null;
+    let cached = false;
+
+    if (!forceRefresh) {
+      const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const recentAnalysis = await db.Analysis.findOne({
+        where: {
+          article_id: article.id,
+          created_at: { [Op.gte]: since24h }
+        },
+        order: [["created_at", "DESC"]]
+      });
+
+      if (recentAnalysis) {
+        aiResult = {
+          summary_id: recentAnalysis.summary_id,
+          sentiment: recentAnalysis.sentiment,
+          impact_level: recentAnalysis.impact_level,
+          key_points: recentAnalysis.key_points,
+          model_used: recentAnalysis.model_used
+        };
+        cached = true;
+      }
+    }
+
+    if (!aiResult) {
+      aiResult = await analyzeArticleWithGroq(article);
+    }
 
     const analysis = await db.Analysis.create({
       user_id: req.user.id,
@@ -47,7 +75,15 @@ async function create(req, res, next) {
       ]
     });
 
-    return sendSuccess(res, 201, "Analisis berita dengan Groq AI berhasil dibuat.", fullAnalysis);
+    return sendSuccess(
+      res,
+      201,
+      cached
+        ? "Analisis berita dibuat dari cache AI 24 jam terakhir."
+        : "Analisis berita dengan Groq AI berhasil dibuat.",
+      fullAnalysis,
+      { cached }
+    );
   } catch (err) {
     return next(err);
   }
