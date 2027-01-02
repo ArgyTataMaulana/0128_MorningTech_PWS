@@ -1096,6 +1096,22 @@
           "404": { "description": "Channel tidak ditemukan" }
         }
       }
+    },
+    "/notifications/{id}/test": {
+      "post": {
+        "tags": ["Notifications"],
+        "summary": "Kirim pesan uji coba (test ping) ke channel Discord, Slack, atau Telegram",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pesan uji coba terkirim" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Channel tidak ditemukan" },
+          "503": { "description": "TELEGRAM_BOT_TOKEN belum dikonfigurasi" }
+        }
+      }
     }
   }
 }

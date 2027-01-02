@@ -89,5 +89,6 @@ router.get("/notifications", ...protectUser, notificationController.getAll);
 router.get("/notifications/:id", ...protectUser, notificationController.getById);
 router.put("/notifications/:id", ...protectUser, notificationController.update);
 router.delete("/notifications/:id", ...protectUser, notificationController.remove);
+router.post("/notifications/:id/test", ...protectUser, notificationController.testChannel);
 
 module.exports = router;

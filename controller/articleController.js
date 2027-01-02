@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { syncNewsArticles } = require("../services/newsSyncService");
+const { dispatchMorningBriefings } = require("../services/notificationService");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 const { sendCachedSuccess } = require("../utils/httpCache");
 const { scoreArticleForUser } = require("../utils/relevanceScorer");
@@ -247,7 +248,19 @@ async function cronSync(req, res, next) {
     }
 
     const result = await syncNewsArticles({ force: true });
-    return sendSuccess(res, 200, "Cron sinkronisasi berita harian selesai.", result);
+    let notificationSummary = null;
+    if (req.query.notify !== "false") {
+      try {
+        notificationSummary = await dispatchMorningBriefings();
+      } catch (err) {
+        notificationSummary = { error: err.message };
+      }
+    }
+
+    return sendSuccess(res, 200, "Cron sinkronisasi berita harian selesai.", {
+      ...result,
+      notifications: notificationSummary
+    });
   } catch (err) {
     return next(err);
   }

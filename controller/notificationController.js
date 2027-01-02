@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const db = require("../models");
 const { assertSafeExternalUrl } = require("../utils/urlGuard");
+const { sendToChannel } = require("../services/notificationService");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 
 const ALLOWED_CHANNEL_TYPES = ["discord", "slack", "telegram"];
@@ -192,10 +193,39 @@ async function remove(req, res, next) {
   }
 }
 
+async function testChannel(req, res, next) {
+  try {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) {
+      return sendError(res, 400, "Parameter ID channel notifikasi tidak valid.");
+    }
+
+    const channel = await db.NotificationChannel.findByPk(id);
+    if (!channel) {
+      return sendError(res, 404, "Channel notifikasi tidak ditemukan.");
+    }
+
+    if (channel.user_id !== req.user.id) {
+      return sendError(res, 403, "Anda tidak memiliki izin menguji channel ini.");
+    }
+
+    const result = await sendToChannel(
+      channel,
+      `MorningTech Test Ping — Channel "${channel.name}" terhubung dengan baik.`
+    );
+    await channel.update({ last_sent_at: new Date() });
+
+    return sendSuccess(res, 200, "Pesan uji coba berhasil dikirim ke channel notifikasi.", result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   create,
   getAll,
   getById,
   update,
-  remove
+  remove,
+  testChannel
 };
