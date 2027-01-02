@@ -29,7 +29,11 @@ async function seedDefaultSources() {
 async function connectDatabase() {
   try {
     await db.sequelize.authenticate();
-    await db.sequelize.sync({ alter: true });
+    const shouldAutoSync =
+      process.env.NODE_ENV !== "production" || process.env.DB_AUTO_SYNC === "true";
+    if (shouldAutoSync) {
+      await db.sequelize.sync({ alter: true });
+    }
     await seedDefaultSources();
   } catch (err) {
     console.error("Database connection failed:", err.message);
