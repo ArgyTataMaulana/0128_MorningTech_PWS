@@ -341,8 +341,71 @@ async function chatWithGroqStream({
   };
 }
 
+async function generateMorningBriefingWithGroq(articles = [], interests = []) {
+  const listLines = articles.slice(0, 12).map((art, idx) => {
+    const sourceName = art.source && art.source.name ? art.source.name : "Sumber IT";
+    const summary = art.summary ? art.summary.slice(0, 220) : "Tanpa ringkasan";
+    return `${idx + 1}. [ID:${art.id}] ${art.title} (${sourceName}) — ${summary}`;
+  });
+
+  const interestNote =
+    Array.isArray(interests) && interests.length > 0
+      ? `Prioritaskan berita yang relevan dengan watchlist pengguna: ${interests.join(", ")}.`
+      : "Pilih berita teknologi paling berdampak tinggi bagi developer dan tim IT.";
+
+  const systemPrompt = [
+    "Anda adalah editor briefing pagi teknologi (MorningTech).",
+    "Kembalikan HANYA JSON valid tanpa teks tambahan dengan format:",
+    '{"headline": "judul singkat briefing pagi", "overview": "ringkasan eksekutif 2-3 kalimat", "topStories": [{"articleId": 1, "title": "judul singkat", "whyItMatters": "kenapa penting bagi tim IT", "impact": "high"|"medium"|"low"}], "actionItems": ["langkah konkret 1", "langkah konkret 2"]}.',
+    "Pilih maksimal 5 topStories dari daftar berita yang tersedia. Jangan mengarang berita.",
+    interestNote
+  ].join(" ");
+
+  const { content, model } = await callGroqChat(
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Daftar berita terbaru:\n${listLines.join("\n")}` }
+    ],
+    { temperature: 0.25, maxTokens: 1600, jsonMode: true }
+  );
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stripCodeFences(content));
+  } catch (err) {
+    parsed = {
+      headline: "MorningTech Briefing Hari Ini",
+      overview: cleanFallbackSummary(content, "MorningTech Briefing"),
+      topStories: articles.slice(0, 3).map((a) => ({
+        articleId: a.id,
+        title: a.title,
+        whyItMatters: a.summary ? a.summary.slice(0, 140) : "Berita IT terbaru yang relevan.",
+        impact: "medium"
+      })),
+      actionItems: ["Tinjau artikel utama dan simpan yang relevan ke koleksi tim."]
+    };
+  }
+
+  return {
+    headline:
+      typeof parsed.headline === "string" && parsed.headline.trim()
+        ? parsed.headline.trim()
+        : "MorningTech Briefing Hari Ini",
+    overview:
+      typeof parsed.overview === "string" && parsed.overview.trim()
+        ? parsed.overview.trim()
+        : "Ringkasan eksekutif berita IT terbaru hari ini.",
+    topStories: Array.isArray(parsed.topStories) ? parsed.topStories.slice(0, 5) : [],
+    actionItems: Array.isArray(parsed.actionItems)
+      ? parsed.actionItems.map((item) => String(item).trim()).filter(Boolean).slice(0, 5)
+      : [],
+    model
+  };
+}
+
 module.exports = {
   analyzeArticleWithGroq,
   chatWithGroq,
-  chatWithGroqStream
+  chatWithGroqStream,
+  generateMorningBriefingWithGroq
 };

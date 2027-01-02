@@ -10,6 +10,7 @@ const collectionController = require("../controller/collectionController");
 const bookmarkController = require("../controller/bookmarkController");
 const analysisController = require("../controller/analysisController");
 const chatController = require("../controller/chatController");
+const briefingController = require("../controller/briefingController");
 
 const {
   authMiddleware,
@@ -77,5 +78,8 @@ router.put("/chats/:id", ...protectUser, chatController.updateSession);
 router.delete("/chats/:id", ...protectUser, chatController.deleteSession);
 router.post("/chats/:id/messages", ...protectUser, aiLimiter, chatController.sendMessage);
 router.post("/chats/:id/messages/stream", ...protectUser, aiLimiter, chatController.sendMessageStream);
+
+// Executive Morning Briefing
+router.post("/briefings/generate", ...protectUser, aiLimiter, briefingController.generateBriefing);
 
 module.exports = router;
