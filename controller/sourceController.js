@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const db = require("../models");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 const { assertSafeExternalUrl } = require("../utils/urlGuard");
+const { fetchSimpleRssArticles } = require("../services/newsSyncService");
 
 const ALLOWED_TYPES = ["devto", "hackernews", "rss", "custom"];
 
@@ -231,10 +232,52 @@ async function remove(req, res, next) {
   }
 }
 
+async function validateFeed(req, res, next) {
+  try {
+    const url = typeof req.body.url === "string" ? req.body.url.trim() : "";
+    if (!url || !isValidHttpUrl(url)) {
+      return sendError(res, 400, "URL feed RSS/Atom yang valid wajib diisi.");
+    }
+
+    try {
+      await assertSafeExternalUrl(url);
+    } catch (err) {
+      return sendError(res, err.statusCode || 400, err.message);
+    }
+
+    let items;
+    try {
+      items = await fetchSimpleRssArticles(url, 3);
+    } catch (err) {
+      return sendError(res, 422, `Feed tidak dapat dibaca: ${err.message}`);
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return sendError(res, 422, "Feed tidak mengandung item artikel RSS/Atom yang valid.");
+    }
+
+    return sendSuccess(res, 200, "Feed RSS/Atom valid dan siap ditambahkan.", {
+      valid: true,
+      url,
+      sampleCount: items.length,
+      preview: items.map((item) => ({
+        title: item.title,
+        url: item.url,
+        author: item.author,
+        published_at: item.published_at,
+        image_url: item.image_url
+      }))
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   create,
   getAll,
   getById,
   update,
-  remove
+  remove,
+  validateFeed
 };

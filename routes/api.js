@@ -41,6 +41,7 @@ router.get("/cron/sync", articleController.cronSync);
 
 // CRUDS 1: Sources
 router.post("/sources", ...protectUser, sourceController.create);
+router.post("/sources/validate", ...protectUser, sourceController.validateFeed);
 router.get("/sources", ...protectUser, sourceController.getAll);
 router.get("/sources/:id", ...protectUser, sourceController.getById);
 router.put("/sources/:id", ...protectUser, sourceController.update);
