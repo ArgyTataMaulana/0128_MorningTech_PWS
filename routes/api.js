@@ -55,6 +55,7 @@ router.post("/collections", ...protectUser, collectionController.create);
 router.get("/collections", ...protectUser, collectionController.getAll);
 router.get("/collections/public/:slug", collectionController.getPublicBySlug);
 router.get("/collections/:id", ...protectUser, collectionController.getById);
+router.get("/collections/:id/export", ...protectUser, collectionController.exportCollection);
 router.put("/collections/:id", ...protectUser, collectionController.update);
 router.delete("/collections/:id", ...protectUser, collectionController.remove);
 
@@ -68,6 +69,7 @@ router.delete("/bookmarks/:id", ...protectUser, bookmarkController.remove);
 // CRUDS 4: Analyses (Groq AI)
 router.post("/analyses", ...protectUser, aiLimiter, analysisController.create);
 router.get("/analyses", ...protectUser, analysisController.getAll);
+router.get("/analyses/export", ...protectUser, analysisController.exportAnalyses);
 router.get("/analyses/:id", ...protectUser, analysisController.getById);
 router.put("/analyses/:id", ...protectUser, analysisController.update);
 router.delete("/analyses/:id", ...protectUser, analysisController.remove);

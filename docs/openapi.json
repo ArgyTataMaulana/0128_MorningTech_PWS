@@ -735,6 +735,22 @@
         }
       }
     },
+    "/collections/{id}/export": {
+      "get": {
+        "tags": ["Collections"],
+        "summary": "Ekspor koleksi bacaan ke format Markdown (.md) atau JSON (.json)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["md", "json"], "default": "md" } }
+        ],
+        "responses": {
+          "200": { "description": "File Markdown atau JSON berhasil dihasilkan" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Koleksi tidak ditemukan" }
+        }
+      }
+    },
     "/bookmarks": {
       "post": {
         "tags": ["Bookmarks"],
@@ -839,6 +855,20 @@
         ],
         "responses": {
           "200": { "description": "Daftar analisis" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/analyses/export": {
+      "get": {
+        "tags": ["Analyses"],
+        "summary": "Ekspor seluruh analisis Groq AI pengguna ke format Markdown (.md) atau JSON (.json)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["md", "json"], "default": "md" } }
+        ],
+        "responses": {
+          "200": { "description": "File Markdown atau JSON berhasil dihasilkan" },
           "401": { "description": "Unauthorized" }
         }
       }

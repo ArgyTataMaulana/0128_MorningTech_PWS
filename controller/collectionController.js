@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const { Op } = require("sequelize");
 const db = require("../models");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+const { exportCollectionToMarkdown } = require("../utils/markdownExporter");
 
 function generateShareSlug(name) {
   const base = String(name || "digest")
@@ -266,11 +267,66 @@ async function getPublicBySlug(req, res, next) {
   }
 }
 
+async function exportCollection(req, res, next) {
+  try {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) {
+      return sendError(res, 400, "Parameter ID koleksi tidak valid.");
+    }
+
+    const collection = await db.Collection.findByPk(id, {
+      include: [
+        {
+          model: db.Bookmark,
+          as: "bookmarks",
+          include: [
+            {
+              model: db.Article,
+              as: "article",
+              include: [{ model: db.Source, as: "source", attributes: ["id", "name"] }]
+            }
+          ]
+        }
+      ]
+    });
+
+    if (!collection) {
+      return sendError(res, 404, "Koleksi tidak ditemukan.");
+    }
+
+    if (collection.user_id !== req.user.id) {
+      return sendError(res, 403, "Anda tidak memiliki izin mengekspor koleksi ini.");
+    }
+
+    const format =
+      typeof req.query.format === "string" ? req.query.format.trim().toLowerCase() : "md";
+
+    if (format === "json") {
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="morningtech-collection-${collection.id}.json"`
+      );
+      return sendSuccess(res, 200, "Koleksi berhasil diekspor (JSON).", collection);
+    }
+
+    const markdown = exportCollectionToMarkdown(collection);
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="morningtech-collection-${collection.id}.md"`
+    );
+    return res.status(200).send(markdown);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   create,
   getAll,
   getById,
   update,
   remove,
-  getPublicBySlug
+  getPublicBySlug,
+  exportCollection
 };

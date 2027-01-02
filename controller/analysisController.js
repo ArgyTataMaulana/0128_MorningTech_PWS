@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const db = require("../models");
 const { analyzeArticleWithGroq } = require("../services/groqService");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+const { exportAnalysesToMarkdown } = require("../utils/markdownExporter");
 
 const VALID_SENTIMENTS = ["positive", "neutral", "negative"];
 const VALID_IMPACTS = ["low", "medium", "high"];
@@ -250,10 +251,47 @@ async function remove(req, res, next) {
   }
 }
 
+async function exportAnalyses(req, res, next) {
+  try {
+    const analyses = await db.Analysis.findAll({
+      where: { user_id: req.user.id },
+      include: [
+        {
+          model: db.Article,
+          as: "article",
+          include: [{ model: db.Source, as: "source", attributes: ["id", "name"] }]
+        }
+      ],
+      order: [["created_at", "DESC"]]
+    });
+
+    const format =
+      typeof req.query.format === "string" ? req.query.format.trim().toLowerCase() : "md";
+
+    if (format === "json") {
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="morningtech-analyses.json"'
+      );
+      return sendSuccess(res, 200, "Analisis berhasil diekspor (JSON).", analyses, {
+        total: analyses.length
+      });
+    }
+
+    const markdown = exportAnalysesToMarkdown(analyses);
+    res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="morningtech-analyses.md"');
+    return res.status(200).send(markdown);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   create,
   getAll,
   getById,
   update,
-  remove
+  remove,
+  exportAnalyses
 };
