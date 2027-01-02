@@ -59,6 +59,12 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
     const jsRes = await fetch(`${base}/app.js`);
     assert.equal(jsRes.status, 200);
 
+    const manifestRes = await fetch(`${base}/manifest.json`);
+    assert.equal(manifestRes.status, 200);
+
+    const swRes = await fetch(`${base}/sw.js`);
+    assert.equal(swRes.status, 200);
+
     const docsRes = await fetch(`${base}/api-docs`);
     assert.equal(docsRes.status, 200);
     assert.match(await docsRes.text(), /SwaggerUIBundle/);
@@ -68,6 +74,7 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
     const spec = await specRes.json();
 
     assert.equal(spec.openapi, "3.0.3");
+    assert.equal(spec.info.version, "2.0.0");
     assert.equal(spec.servers[0].url, "/api");
     assert.equal(databaseCalls, 0);
 
@@ -85,7 +92,7 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
     );
 
     assert.deepEqual(documentedOps.sort(), actualOps.sort());
-    assert.ok(documentedOps.length >= 37);
+    assert.equal(documentedOps.length, 50);
 
     // 3. Verifikasi security definition setiap operasi
     for (const [routePath, ops] of Object.entries(spec.paths)) {
