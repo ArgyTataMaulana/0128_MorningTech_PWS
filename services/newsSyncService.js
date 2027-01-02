@@ -1,5 +1,6 @@
 const { Op } = require("sequelize");
 const db = require("../models");
+const { assertSafeExternalUrl } = require("../utils/urlGuard");
 
 const REQUEST_TIMEOUT_MS = 5000;
 const OG_TIMEOUT_MS = 2500;
@@ -46,6 +47,7 @@ async function fetchOgImage(articleUrl) {
   if (/\.(pdf|zip|tar|gz|mp4|mp3|png|jpe?g|gif|webp)(\?.*)?$/i.test(articleUrl)) return null;
 
   try {
+    await assertSafeExternalUrl(articleUrl);
     const response = await fetch(articleUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; MorningTechBot/1.0)",
@@ -224,6 +226,7 @@ async function fetchHackerNewsArticles(topUrl, limit = 10) {
 }
 
 async function fetchSimpleRssArticles(rssUrl, limit = 8) {
+  await assertSafeExternalUrl(rssUrl);
   const response = await fetch(rssUrl, {
     headers: {
       "User-Agent": USER_AGENT,

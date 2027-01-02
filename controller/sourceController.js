@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const db = require("../models");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+const { assertSafeExternalUrl } = require("../utils/urlGuard");
 
 const ALLOWED_TYPES = ["devto", "hackernews", "rss", "custom"];
 
@@ -27,6 +28,12 @@ async function create(req, res, next) {
 
     if (!isValidHttpUrl(url)) {
       return sendError(res, 400, "URL sumber harus menggunakan protokol http atau https.");
+    }
+
+    try {
+      await assertSafeExternalUrl(url);
+    } catch (err) {
+      return sendError(res, err.statusCode || 400, err.message);
     }
 
     if (!ALLOWED_TYPES.includes(type)) {
@@ -166,6 +173,11 @@ async function update(req, res, next) {
       const url = typeof req.body.url === "string" ? req.body.url.trim() : "";
       if (!isValidHttpUrl(url)) {
         return sendError(res, 400, "URL sumber tidak valid.");
+      }
+      try {
+        await assertSafeExternalUrl(url);
+      } catch (err) {
+        return sendError(res, err.statusCode || 400, err.message);
       }
       updates.url = url;
     }
