@@ -1,12 +1,24 @@
+const crypto = require("crypto");
 const { Op } = require("sequelize");
 const db = require("../models");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
+
+function generateShareSlug(name) {
+  const base = String(name || "digest")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  const suffix = crypto.randomBytes(4).toString("hex");
+  return `${base || "digest"}-${suffix}`;
+}
 
 async function create(req, res, next) {
   try {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const description =
       typeof req.body.description === "string" ? req.body.description.trim() : null;
+    const isPublic = req.body.is_public === true;
 
     if (!name) {
       return sendError(res, 400, "Nama koleksi wajib diisi.");
@@ -15,7 +27,9 @@ async function create(req, res, next) {
     const collection = await db.Collection.create({
       user_id: req.user.id,
       name,
-      description
+      description,
+      is_public: isPublic,
+      share_slug: isPublic ? generateShareSlug(name) : null
     });
 
     return sendSuccess(res, 201, "Koleksi bacaan berhasil dibuat.", collection);
@@ -55,6 +69,8 @@ async function getAll(req, res, next) {
         user_id: plain.user_id,
         name: plain.name,
         description: plain.description,
+        is_public: Boolean(plain.is_public),
+        share_slug: plain.share_slug || null,
         bookmark_count: plain.bookmarks ? plain.bookmarks.length : 0,
         createdAt: plain.createdAt,
         updatedAt: plain.updatedAt
@@ -134,6 +150,16 @@ async function update(req, res, next) {
         typeof req.body.description === "string" ? req.body.description.trim() : null;
     }
 
+    if (req.body.is_public !== undefined) {
+      if (typeof req.body.is_public !== "boolean") {
+        return sendError(res, 400, "Field is_public harus berupa boolean.");
+      }
+      updates.is_public = req.body.is_public;
+      if (req.body.is_public && !collection.share_slug) {
+        updates.share_slug = generateShareSlug(updates.name || collection.name);
+      }
+    }
+
     await collection.update(updates);
     return sendSuccess(res, 200, "Koleksi berhasil diperbarui.", collection);
   } catch (err) {
@@ -164,10 +190,87 @@ async function remove(req, res, next) {
   }
 }
 
+async function getPublicBySlug(req, res, next) {
+  try {
+    const slug = typeof req.params.slug === "string" ? req.params.slug.trim() : "";
+    if (!slug) {
+      return sendError(res, 400, "Slug koleksi publik tidak valid.");
+    }
+
+    const collection = await db.Collection.findOne({
+      where: { share_slug: slug, is_public: true },
+      include: [
+        {
+          model: db.User,
+          as: "user",
+          attributes: ["id", "nama"]
+        },
+        {
+          model: db.Bookmark,
+          as: "bookmarks",
+          include: [
+            {
+              model: db.Article,
+              as: "article",
+              include: [{ model: db.Source, as: "source", attributes: ["id", "name"] }]
+            }
+          ]
+        }
+      ]
+    });
+
+    if (!collection) {
+      return sendError(res, 404, "Digest koleksi publik tidak ditemukan.");
+    }
+
+    const plain = collection.toJSON();
+    const articleIds = (plain.bookmarks || [])
+      .map((bm) => bm.article && bm.article.id)
+      .filter(Boolean);
+
+    const analysisByArticle = new Map();
+    if (articleIds.length > 0) {
+      const analyses = await db.Analysis.findAll({
+        where: { user_id: collection.user_id, article_id: articleIds },
+        order: [["created_at", "DESC"]]
+      });
+      for (const item of analyses) {
+        if (!analysisByArticle.has(item.article_id)) {
+          analysisByArticle.set(item.article_id, {
+            summary_id: item.summary_id,
+            sentiment: item.sentiment,
+            impact_level: item.impact_level,
+            key_points: item.key_points
+          });
+        }
+      }
+    }
+
+    return sendSuccess(res, 200, "Digest koleksi publik berhasil diambil.", {
+      id: plain.id,
+      name: plain.name,
+      description: plain.description,
+      share_slug: plain.share_slug,
+      curator: plain.user ? plain.user.nama : "MorningTech Curator",
+      updatedAt: plain.updatedAt,
+      items: (plain.bookmarks || [])
+        .filter((bm) => bm.article)
+        .map((bm) => ({
+          note: bm.note,
+          article: bm.article,
+          analysis: analysisByArticle.get(bm.article.id) || null
+        }))
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   create,
   getAll,
   getById,
   update,
-  remove
+  remove,
+  getPublicBySlug
 };

@@ -676,6 +676,20 @@
         }
       }
     },
+    "/collections/public/{slug}": {
+      "get": {
+        "tags": ["Collections"],
+        "summary": "Akses publik read-only untuk koleksi digest yang dibagikan (tanpa login)",
+        "security": [],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Digest koleksi publik berhasil diambil" },
+          "404": { "description": "Koleksi publik tidak ditemukan" }
+        }
+      }
+    },
     "/collections/{id}": {
       "get": {
         "tags": ["Collections"],

@@ -53,6 +53,7 @@ router.delete("/sources/:id", ...protectUser, sourceController.remove);
 // CRUDS 2: Collections
 router.post("/collections", ...protectUser, collectionController.create);
 router.get("/collections", ...protectUser, collectionController.getAll);
+router.get("/collections/public/:slug", collectionController.getPublicBySlug);
 router.get("/collections/:id", ...protectUser, collectionController.getById);
 router.put("/collections/:id", ...protectUser, collectionController.update);
 router.delete("/collections/:id", ...protectUser, collectionController.remove);

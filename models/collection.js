@@ -20,6 +20,16 @@ module.exports = (sequelize, DataTypes) => {
       description: {
         type: DataTypes.TEXT,
         allowNull: true
+      },
+      is_public: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false
+      },
+      share_slug: {
+        type: DataTypes.STRING(80),
+        allowNull: true,
+        unique: true
       }
     },
     {

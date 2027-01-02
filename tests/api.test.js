@@ -32,7 +32,8 @@ const PUBLIC_OPERATIONS = new Set([
   "post /auth/refresh",
   "get /articles",
   "get /articles/{id}",
-  "get /cron/sync"
+  "get /cron/sync",
+  "get /collections/public/{slug}"
 ]);
 
 test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi dasar", async () => {
