@@ -26,6 +26,7 @@ const app = require("../index");
 const apiRouter = require("../routes/api");
 
 const PUBLIC_OPERATIONS = new Set([
+  "get /health",
   "post /auth/register",
   "post /auth/login",
   "post /auth/refresh",
@@ -47,6 +48,8 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
     // 1. UI statis dan dokumentasi harus 200 tanpa menyentuh database
     const homeRes = await fetch(`${base}/`);
     assert.equal(homeRes.status, 200);
+    assert.equal(homeRes.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(homeRes.headers.get("x-powered-by"), null);
     assert.match(await homeRes.text(), /MorningTech/);
 
     const cssRes = await fetch(`${base}/styles.css`);
@@ -81,7 +84,7 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
     );
 
     assert.deepEqual(documentedOps.sort(), actualOps.sort());
-    assert.equal(documentedOps.length, 36);
+    assert.equal(documentedOps.length, 37);
 
     // 3. Verifikasi security definition setiap operasi
     for (const [routePath, ops] of Object.entries(spec.paths)) {
@@ -151,7 +154,19 @@ test("UI statis, Swagger, OpenAPI 1-to-1 parity, proteksi JWT/Role, dan validasi
       });
       assert.equal(res.status, 400, `Expected 400 on empty body for ${path}`);
     }
+
+    // 7. Healthcheck endpoint mengembalikan 200 atau 503 (ketika DB tidak aktif) dengan header keamanan
+    const healthRes = await fetch(`${base}/api/health`);
+    assert.ok(
+      healthRes.status === 200 || healthRes.status === 503,
+      `Expected 200 or 503 on /api/health, got ${healthRes.status}`
+    );
+    assert.equal(healthRes.headers.get("x-content-type-options"), "nosniff");
+    const healthBody = await healthRes.json();
+    assert.equal(typeof healthBody.success, "boolean");
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    const db = require("../models");
+    await db.sequelize.close().catch(() => {});
   }
 });

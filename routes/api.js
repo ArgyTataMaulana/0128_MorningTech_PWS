@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const authController = require("../controller/authController");
+const healthController = require("../controller/healthController");
 const dashboardController = require("../controller/dashboardController");
 const articleController = require("../controller/articleController");
 const sourceController = require("../controller/sourceController");
@@ -17,6 +18,9 @@ const {
 const requireRole = require("../middleware/roleMiddleware");
 
 const protectUser = [authMiddleware, requireRole("user")];
+
+// System
+router.get("/health", healthController.checkHealth);
 
 // Auth
 router.post("/auth/register", authController.register);

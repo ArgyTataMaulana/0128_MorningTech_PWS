@@ -3,13 +3,44 @@ require("dotenv").config();
 const path = require("path");
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 const connectDatabase = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
 const { sendError } = require("./utils/response");
 
+function buildCorsOptions() {
+  const allowedOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (allowedOrigins.length === 0) {
+    return { origin: true, credentials: true };
+  }
+
+  return {
+    credentials: true,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      const err = new Error("Origin tidak diizinkan oleh kebijakan CORS.");
+      err.statusCode = 403;
+      return callback(err);
+    }
+  };
+}
+
 const app = express();
 
-app.use(cors());
+app.disable("x-powered-by");
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false
+  })
+);
+app.use(cors(buildCorsOptions()));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 

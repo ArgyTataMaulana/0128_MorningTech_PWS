@@ -12,6 +12,7 @@
     }
   ],
   "tags": [
+    { "name": "System", "description": "Status kesehatan layanan, koneksi database, dan sinkronisasi" },
     { "name": "Auth", "description": "Registrasi, login JWT Access & Refresh Token, logout, dan profil" },
     { "name": "Dashboard", "description": "Ringkasan metrik pagi nyata dari database PostgreSQL" },
     { "name": "Articles", "description": "Feed berita IT terbaru, pencarian, Smart Auto-Sync, dan Cron harian" },
@@ -304,6 +305,61 @@
     }
   },
   "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek kesehatan server, koneksi database, dan status sync",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Layanan sehat dan database terhubung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Layanan MorningTech sehat." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "example": "ok" },
+                        "service": { "type": "string", "example": "MorningTech API" },
+                        "environment": { "type": "string", "example": "production" },
+                        "uptimeSeconds": { "type": "integer", "example": 120 },
+                        "timestamp": { "type": "string", "format": "date-time" },
+                        "database": {
+                          "type": "object",
+                          "properties": {
+                            "status": { "type": "string", "example": "connected" },
+                            "latencyMs": { "type": "integer", "example": 12 }
+                          }
+                        },
+                        "sync": {
+                          "type": "object",
+                          "properties": {
+                            "totalArticles": { "type": "integer", "example": 42 },
+                            "lastSyncedAt": { "type": "string", "format": "date-time", "nullable": true }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan database tidak tersedia",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/register": {
       "post": {
         "tags": ["Auth"],
