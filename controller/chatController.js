@@ -1,9 +1,10 @@
-const { Op } = require("sequelize");
+const { Op, Sequelize } = require("sequelize");
 const db = require("../models");
 const { chatWithGroq } = require("../services/groqService");
+const { scoreArticleForUser } = require("../utils/relevanceScorer");
 const { sendSuccess, sendError, parsePositiveInt } = require("../utils/response");
 
-async function selectContextArticles(userMessage, focusArticleId = null) {
+async function selectContextArticles(userMessage, focusArticleId = null, userInterests = []) {
   const collected = [];
   const seenIds = new Set();
 
@@ -17,14 +18,43 @@ async function selectContextArticles(userMessage, focusArticleId = null) {
     }
   }
 
-  const keywords = String(userMessage || "")
+  const trimmedQuery = String(userMessage || "").trim();
+  if (trimmedQuery.length >= 3) {
+    try {
+      const escapedQuery = db.sequelize.escape(trimmedQuery);
+      const tsvectorExpr =
+        "to_tsvector('simple', coalesce(\"Article\".\"title\", '') || ' ' || coalesce(\"Article\".\"summary\", '') || ' ' || coalesce(\"Article\".\"author\", ''))";
+      const tsqueryExpr = `plainto_tsquery('simple', ${escapedQuery})`;
+
+      const ftsMatches = await db.Article.findAll({
+        where: Sequelize.literal(`${tsvectorExpr} @@ ${tsqueryExpr}`),
+        include: [{ model: db.Source, as: "source", attributes: ["id", "name"] }],
+        order: [
+          [Sequelize.literal(`ts_rank(${tsvectorExpr}, ${tsqueryExpr})`), "DESC"],
+          ["published_at", "DESC"]
+        ],
+        limit: 8
+      });
+
+      for (const art of ftsMatches) {
+        if (!seenIds.has(art.id)) {
+          collected.push(art);
+          seenIds.add(art.id);
+        }
+      }
+    } catch (err) {
+      // Fallback safely to ILIKE keyword retrieval below
+    }
+  }
+
+  const keywords = trimmedQuery
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length >= 3)
     .slice(0, 5);
 
-  if (keywords.length > 0) {
+  if (collected.length < 6 && keywords.length > 0) {
     const keywordMatches = await db.Article.findAll({
       where: {
         [Op.or]: keywords.flatMap((kw) => [
@@ -52,10 +82,19 @@ async function selectContextArticles(userMessage, focusArticleId = null) {
         ["published_at", "DESC"],
         ["id", "DESC"]
       ],
-      limit: 12
+      limit: 20
     });
 
-    for (const art of latest) {
+    const rankedLatest =
+      Array.isArray(userInterests) && userInterests.length > 0
+        ? [...latest].sort(
+            (a, b) =>
+              scoreArticleForUser(b, userInterests).score -
+              scoreArticleForUser(a, userInterests).score
+          )
+        : latest;
+
+    for (const art of rankedLatest) {
       if (collected.length >= 12) break;
       if (!seenIds.has(art.id)) {
         collected.push(art);
@@ -242,12 +281,18 @@ async function sendMessage(req, res, next) {
       return sendError(res, 403, "Anda tidak memiliki izin mengirim pesan pada sesi ini.");
     }
 
+    const userRecord = await db.User.findByPk(req.user.id, {
+      attributes: ["id", "interests"]
+    });
+    const userInterests =
+      userRecord && Array.isArray(userRecord.interests) ? userRecord.interests : [];
+
     const [historyMessages, contextArticles] = await Promise.all([
       db.ChatMessage.findAll({
         where: { session_id: session.id },
         order: [["created_at", "ASC"]]
       }),
-      selectContextArticles(messageText, focusArticleId)
+      selectContextArticles(messageText, focusArticleId, userInterests)
     ]);
 
     const groqResult = await chatWithGroq({
