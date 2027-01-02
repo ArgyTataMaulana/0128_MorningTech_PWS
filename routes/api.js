@@ -16,6 +16,7 @@ const {
   optionalAuthMiddleware
 } = require("../middleware/authMiddleware");
 const requireRole = require("../middleware/roleMiddleware");
+const { authLimiter, aiLimiter } = require("../middleware/rateLimiter");
 
 const protectUser = [authMiddleware, requireRole("user")];
 
@@ -23,9 +24,9 @@ const protectUser = [authMiddleware, requireRole("user")];
 router.get("/health", healthController.checkHealth);
 
 // Auth
-router.post("/auth/register", authController.register);
-router.post("/auth/login", authController.login);
-router.post("/auth/refresh", authController.refresh);
+router.post("/auth/register", authLimiter, authController.register);
+router.post("/auth/login", authLimiter, authController.login);
+router.post("/auth/refresh", authLimiter, authController.refresh);
 router.post("/auth/logout", ...protectUser, authController.logout);
 router.get("/auth/me", ...protectUser, authController.me);
 
@@ -60,7 +61,7 @@ router.put("/bookmarks/:id", ...protectUser, bookmarkController.update);
 router.delete("/bookmarks/:id", ...protectUser, bookmarkController.remove);
 
 // CRUDS 4: Analyses (Groq AI)
-router.post("/analyses", ...protectUser, analysisController.create);
+router.post("/analyses", ...protectUser, aiLimiter, analysisController.create);
 router.get("/analyses", ...protectUser, analysisController.getAll);
 router.get("/analyses/:id", ...protectUser, analysisController.getById);
 router.put("/analyses/:id", ...protectUser, analysisController.update);
@@ -72,6 +73,6 @@ router.get("/chats", ...protectUser, chatController.getAllSessions);
 router.get("/chats/:id", ...protectUser, chatController.getSessionById);
 router.put("/chats/:id", ...protectUser, chatController.updateSession);
 router.delete("/chats/:id", ...protectUser, chatController.deleteSession);
-router.post("/chats/:id/messages", ...protectUser, chatController.sendMessage);
+router.post("/chats/:id/messages", ...protectUser, aiLimiter, chatController.sendMessage);
 
 module.exports = router;

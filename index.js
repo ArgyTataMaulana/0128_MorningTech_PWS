@@ -6,6 +6,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const connectDatabase = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
+const { apiLimiter } = require("./middleware/rateLimiter");
 const { sendError } = require("./utils/response");
 
 function buildCorsOptions() {
@@ -73,7 +74,7 @@ async function ensureDatabase(req, res, next) {
   }
 }
 
-app.use("/api", ensureDatabase, require("./routes/api"));
+app.use("/api", apiLimiter, ensureDatabase, require("./routes/api"));
 
 app.use("/api", (req, res) => {
   return sendError(res, 404, "Endpoint API tidak ditemukan.");
